@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mathe-Trainer Klasse 5</title>
+<meta name="claude:search" content="Ein Mathe-Trainer für die 5. Klasse zu Gewichten, Zeiten sowie Addieren, Subtrahieren, Multiplizieren und Dividieren natürlicher Zahlen. Es entstehen immer neue Aufgaben; bei Fehlern erscheint der Rechenweg Ziffer für Ziffer in Kästchen und die Lösung wird einmal richtig abgeschrieben. Dazu ein Rechner mit Rechenweg, ein Einheiten-Umrechner und eine Selbsteinschätzung wie auf einem Kompetenz-Check-Bogen. Sieht aus wie ein kariertes Rechenheft mit blauer Tinte und Rotstift.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mathe">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhiger Nachhilfelehrer, klar und ermutigend, ohne Punkte
+   IDEA: ein kariertes Rechenheft: Füllertinte für Aufgaben, Rotstift für Korrekturen
+   PICTURE: die aktuelle Aufgabe auf Karopapier, Rechenwege Ziffer für Ziffer in Kästchen
+   COLOUR and TYPE: Papierweiß und Königsblau, Rotstift-Rot, Textmarker-Gelb; Patrick Hand für Ziffern, Atkinson Hyperlegible für Text
+   LAYOUT: Kopf mit Reitern, eine Spalte bis 780px, große Daumen-Knöpfe */
+:root{color-scheme:light dark;--bg:light-dark(#f3f0e6,#0f1427);--pa:light-dark(#fffefa,#161d36);--gr:light-dark(#d3dff1,#232d55);--ink:light-dark(#1b2240,#e7ebf8);--mu:light-dark(#596182,#a6aecb);--bl:light-dark(#1f3fbf,#93a9ff);--hd:light-dark(#1f3fbf,#1b2766);--rd:light-dark(#c8291f,#ff7f72);--gn:light-dark(#17703f,#6fd49a);--ye:light-dark(#ffd84a,#c9a52a);--ln:light-dark(#d8d2c0,#2c355a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+.hand{font-family:"Patrick Hand","Comic Sans MS",cursive}
+.paper{background-color:var(--pa);background-image:linear-gradient(var(--gr) 1px,transparent 1px),linear-gradient(90deg,var(--gr) 1px,transparent 1px);background-size:28px 28px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--hd);color:#fff;padding:12px max(4vw,14px) 0}
+.top h1{font-size:24px;margin:0;display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.top h1 small{font-size:14px;font-weight:400;opacity:.85}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.tabs button{flex:none;background:none;border:0;color:#fff;opacity:.8;padding:10px 14px;min-height:44px;border-radius:10px 10px 0 0;font-weight:700;cursor:pointer}
+.tabs button[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:780px;margin:0 auto;padding:18px max(4vw,14px) 64px}
+.card{border:1px solid var(--ln);border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 2px 0 var(--ln)}
+.plain{background:var(--pa)}
+.k{margin:0 0 4px;color:var(--mu);font-size:14px;font-weight:700}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 20px;border-radius:12px;border:0;background:var(--bl);color:light-dark(#fff,#0f1427);font-weight:700;cursor:pointer}
+.b.ghost{background:transparent;color:var(--bl);box-shadow:inset 0 0 0 2px var(--bl)}
+.b:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.lnk{background:none;border:0;color:var(--mu);text-decoration:underline;min-height:44px;cursor:pointer}
+.muted{color:var(--mu);font-size:15px}
+</style>
+<header class="top"><h1>Mathe-Trainer <small>Kapitel 1 und 2 · nach den Kompetenz-Checks</small></h1>
+<nav class="tabs" id="tabs" aria-label="Bereiche"><button data-v="heute">Heute</button><button data-v="ueben">Üben</button><button data-v="check">Kompetenz-Check</button><button data-v="spiele">Spiele</button><button data-v="rechner">Rechner</button><button data-v="fehler">Fehler</button></nav></header>
+<main>
+
+<style>
+.hero h2{font-size:clamp(28px,6vw,40px)}
+.chap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.chap .row{justify-content:flex-end}
+@media(max-width:600px){.chap{grid-template-columns:minmax(0,1fr)}.chap .row{justify-content:flex-start}}
+.meter{height:10px;border-radius:6px;background:var(--ln);overflow:hidden;grid-column:1/-1}
+.meter i{display:block;height:100%;background:var(--gn)}
+</style>
+<section class="view" id="v-heute">
+<div class="card paper hero">
+<p class="k">Tagesrunde</p>
+<h2>Zehn gemischte Aufgaben aus allen drei Bögen</h2>
+<p>Was noch nicht sitzt oder mit dem traurigen Gesicht eingeschätzt ist, kommt öfter dran. Bei einem Fehler zeigt das Heft den Rechenweg, und du schreibst die richtige Lösung einmal ab.</p>
+<button class="b" data-run="day">Tagesrunde starten</button>
+</div>
+<div id="chaps"></div>
+</section>
+
+<style>
+.cl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cl button{width:100%;display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 14px;min-height:52px;border-radius:12px;border:1px solid var(--ln);background:var(--pa);cursor:pointer}
+.cl .nr{font-weight:700;color:var(--bl)}
+.st{font-weight:700;font-size:20px}.st.y{color:var(--gn)}.st.n{color:var(--rd)}.st.o{color:var(--mu)}
+</style>
+<section class="view" id="v-ueben" hidden><div id="ul"></div></section>
+
+<style>
+.ct{display:grid;gap:10px}
+.ci{border-top:1px solid var(--ln);padding-top:12px;display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:4px 10px}
+.ci .nr{font-weight:700;color:var(--bl);font-size:18px}
+.ci p{margin:0}
+.fx{display:flex;gap:6px;flex-wrap:wrap;align-items:center;grid-column:2}
+.face{width:44px;height:44px;border-radius:50%;border:2px solid var(--ln);background:var(--pa);padding:4px;cursor:pointer;color:var(--mu)}
+.face[aria-pressed=true]{border-color:var(--bl);background:var(--ye);color:#1b2240}
+.face svg{width:100%;height:100%;display:block}
+.res{margin-left:8px;font-size:15px}
+.nl2{grid-column:2;font-size:14px;color:var(--mu)}
+</style>
+<section class="view" id="v-check" hidden><div id="cl"></div></section>
+
+<style>
+.rh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mu);font-weight:700}
+.bar{height:8px;background:var(--ln);border-radius:5px;margin:6px 0 14px;overflow:hidden}.bar i{display:block;height:100%;background:var(--bl);transition:width .3s}
+.q{font-size:19px}
+.big{font-size:30px}
+.eq{font-family:"Patrick Hand",cursive;font-size:30px;margin:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tl{display:grid;gap:10px;margin:12px 0}
+.tl>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sl{font-family:"Patrick Hand",cursive;font-size:24px;width:4em;height:48px;padding:0 8px;border:2px solid var(--bl);border-radius:8px;background:light-dark(#fff,#0f1427);text-align:center}
+.sl.w2{width:2.9em}.sl.w7{width:6em}.sl.w10{width:8em}
+.chn{display:grid;gap:10px;margin:14px 0;font-family:"Patrick Hand",cursive;font-size:27px;line-height:1.2}
+.c0{font-size:32px;color:var(--ink);overflow-wrap:anywhere}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.grp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.op{flex:none;width:.9em;text-align:center}
+.un{min-width:1.3em}.lbl{font-family:"Atkinson Hyperlegible",sans-serif;font-size:16px;color:var(--mu)}
+.tm,.tl>.tm{display:grid;gap:6px}.tm>b{font-size:20px}
+.tm .pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+.tms .tm .pk{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tm .pk button{width:100%}
+.tl.tms{gap:14px}
+.sl.bad{border-color:var(--rd);background:light-dark(#fff1ef,#3a1a1f)}
+.sl.good{border-color:var(--gn)}
+.slw{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.cor{font-family:"Patrick Hand",cursive;color:var(--rd);font-size:20px;line-height:1}
+.pk{display:inline-flex;flex-wrap:wrap;gap:6px}
+.pk button{min-height:44px;min-width:44px;padding:6px 12px;border-radius:10px;border:2px solid var(--ln);background:var(--pa);cursor:pointer;font-size:17px}
+.pk button[aria-pressed=true]{border-color:var(--bl);background:var(--bl);color:light-dark(#fff,#0f1427)}
+.pk button.sol{border-color:var(--gn);box-shadow:0 0 0 3px var(--gn) inset}
+.pk button.x{border-color:var(--rd);background:var(--rd);color:#fff}
+.pic{margin:10px 0;padding:4px 0}
+.nl{display:block}
+#fb{margin-top:14px}
+.msg{padding:12px 14px;border-radius:12px;font-weight:700}
+.msg.ok{background:light-dark(#e3f5ea,#143425);color:var(--gn)}
+.msg.no{background:light-dark(#fdeceb,#3a1a1f);color:var(--rd)}
+.msg.hint{background:light-dark(#fff6cf,#3a3215)}
+details.ex{margin-top:12px;border:1px dashed var(--ln);border-radius:12px;padding:10px 14px;background:var(--pa)}
+details.ex summary{cursor:pointer;font-weight:700;min-height:32px}
+.cg{font-family:"Patrick Hand",cursive;width:max-content;margin:10px 0;padding:6px}
+.cr{display:grid;grid-template-columns:repeat(var(--w),28px)}
+.cr span{height:28px;line-height:28px;text-align:center;font-size:23px}
+.cr.u{border-top:2px solid currentColor}
+.cr.c span{height:18px;line-height:18px;font-size:15px;color:var(--rd)}
+.cr.r{color:var(--bl);font-weight:700}
+ol.stp{margin:6px 0 0;padding-left:1.4em;font-size:16px}
+.act{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:480px){main{padding:12px 10px 56px}.card{padding:16px 14px}.top h1 small{display:none}.top{padding-top:8px}.q{font-size:18px}.act .b{flex:1}.chn{font-size:25px}.c0{font-size:29px}}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+</style>
+<section class="view" id="v-run" hidden><div id="run"></div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln);vertical-align:top}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mu)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-end" hidden><div id="end"></div></section>
+
+<style>
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);gap:8px;align-items:center}
+.cgrid input,.f select,.f input{height:48px;border:2px solid var(--bl);border-radius:8px;background:light-dark(#fff,#0f1427);padding:0 10px;font-size:20px;width:100%}
+.cgrid select{height:48px;border:2px solid var(--bl);border-radius:8px;background:light-dark(#fff,#0f1427);font-size:24px;text-align:center}
+.f{display:grid;gap:4px;font-size:14px;color:var(--mu);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.out{font-family:"Patrick Hand",cursive;font-size:clamp(30px,8vw,46px);color:var(--bl);margin:8px 0;overflow-wrap:anywhere}
+.ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-family:"Patrick Hand",cursive;font-size:22px}
+.tst{font-size:14px}
+</style>
+<section class="view" id="v-rechner" hidden>
+<div class="card paper">
+<p class="k">Rechenmodul</p>
+<h2>Rechnen mit Rechenweg</h2>
+<p class="muted">Gib natürliche Zahlen ein. Das Heft zeigt das Ergebnis und rechnet schriftlich vor, so wie in der Schule.</p>
+<div class="cgrid"><input id="ca" inputmode="numeric" aria-label="Erste Zahl" placeholder="2457" class="hand"><select id="cop" aria-label="Rechenart"><option>+</option><option>−</option><option>·</option><option>:</option></select><input id="cb" inputmode="numeric" aria-label="Zweite Zahl" placeholder="988" class="hand"></div>
+<label class="f" style="margin-top:8px" id="ccl">3. Zahl (nur bei + und −, freiwillig)<input id="cc" inputmode="numeric" class="hand"></label>
+<div id="cout"></div>
+</div>
+<div class="card paper">
+<p class="k">Umrechner</p>
+<h2>Gewichte und Zeiten umwandeln</h2>
+<p class="muted">Zum Beispiel „21 kg 500 g“, „1,5 h“ oder nur eine Zahl mit gewählter Einheit.</p>
+<div class="two"><label class="f">Angabe<input id="ev" class="hand" value="21 kg 500 g"></label><label class="f">Einheit (wenn keine im Feld steht)<select id="eu"><option>mg</option><option>g</option><option selected>kg</option><option>t</option><option>s</option><option>min</option><option>h</option><option>d</option></select></label></div>
+<div id="eout"></div>
+</div>
+<div class="card paper">
+<p class="k">Überschlag</p>
+<h2>Runden</h2>
+<div class="two"><label class="f">Zahl<input id="rv" class="hand" inputmode="numeric" value="1526"></label><label class="f">Runden auf<select id="rs"><option value="10">Zehner</option><option value="100" selected>Hunderter</option><option value="1000">Tausender</option><option value="10000">Zehntausender</option></select></label></div>
+<div id="rout"></div>
+</div>
+<details class="card plain" id="tbox"><summary><b>Prüfung des Rechenmoduls gegen die Lösungsblätter</b></summary><div id="tout" class="tst"></div></details>
+</section>
+
+<style>
+.eb{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:15px}
+.eb i{display:block;height:12px;border-radius:6px;background:var(--rd)}
+</style>
+<style>
+.gm{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.gcard{display:grid;gap:6px;text-align:left;padding:18px;border-radius:16px;border:1px solid var(--ln);background:var(--pa);cursor:pointer;color:var(--ink);box-shadow:0 2px 0 var(--ln)}
+.gcard svg{color:var(--bl)}.gcard b{font-size:20px}.gcard span{font-size:15px;color:var(--mu)}
+.gh{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-bottom:10px}.gh h2{margin:0;font-size:26px}
+.cr button.tc{height:28px;width:28px;border:0;padding:0;background:light-dark(#eef2ff,#1f2a55);border-radius:5px;font:inherit;font-size:23px;color:inherit;cursor:pointer}
+.tc.hit{background:var(--ye)!important;color:#1b2240!important}.tc.wr{background:light-dark(#d9f0e1,#143425)!important;text-decoration:line-through}
+.crate{font-size:clamp(26px,6vw,34px);padding:18px;margin:8px 0 14px;border-radius:14px;background:light-dark(#f6e7c8,#3a3020);border:3px solid light-dark(#b8925a,#8a6a3a);text-align:center;line-height:1.2}
+.boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.box{min-height:76px;border-radius:14px;border:2px solid var(--bl);background:var(--pa);cursor:pointer;display:grid;place-items:center;padding:8px}
+.box b{font-size:28px;font-family:"Patrick Hand",cursive;color:var(--bl)}.box small{color:var(--mu);font-size:14px}
+.cmp{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:8px;align-items:center;margin:12px 0;font-size:15px}.cmp i{display:block;height:14px;border-radius:7px}
+.locks{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.lock{margin:0}
+.lh{display:flex;align-items:center;gap:10px;font-size:18px}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hand-over{text-align:center;padding:40px 20px}
+</style>
+<section class="view" id="v-spiele" hidden><div id="sp"></div></section>
+
+<section class="view" id="v-fehler" hidden><div id="fl"></div></section>
+</main>
+
+<script>
+{
+/* ===== ENGINE START ===== */
+const MI='−';
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const PK=a=>a[Math.floor(Math.random()*a.length)];
+const SH=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{const s=String(Math.abs(n)),g=s.length>4?s.replace(/\B(?=(\d{3})+(?!\d))/g,' '):s;return (n<0?MI:'')+g};
+const dec=(n,f)=>{const i=Math.floor(n/f),m=n%f;if(!m)return fmt(i);return fmt(i)+','+String(m).padStart(String(f).length-1,'0').replace(/0+$/,'')};
+const dnum=x=>Number.isInteger(x)?fmt(x):fmt(Math.trunc(x))+','+String(+x.toFixed(6)).split('.')[1];
+const parse=s=>{s=String(s).trim().replace(/[\s  ]/g,'').replace(MI,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return /^-?\d+(\.\d+)?$/.test(s)?Number(s):NaN};
+const N=(a,o={})=>Object.assign({t:'n',a},o);
+const P=(o,a,keep)=>({t:'p',o:keep?o:SH(o),a});
+const disp=s=>s.t=='p'?s.a:(s.d||dnum(s.a));
+const ST=['Einer','Zehner','Hunderter','Tausender','Zehntausender','Hunderttausender','Millionen','Zehnmillionen','Hundertmillionen','Milliarden','Zehnmilliarden','Hundertmilliarden','Billionen','Zehnbillionen','Hundertbillionen'];
+const calc=(op,a,b)=>op=='+'?a+b:op==MI?a-b:op=='·'?a*b:a/b;
+const r10=(n,p)=>Math.round(n/p)*p;
+const PN={10:'Zehner',100:'Hunderter',1000:'Tausender',10000:'Zehntausender'};
+const OP=x=>'<span class="op">'+x+'</span>',un=u=>'<span class="un">'+u+'</span>',gp=(...x)=>'<span class="grp">'+x.join(' ')+'</span>',chn=(st,rows)=>'<div class="chn">'+(st?'<div class="c0">'+st+'</div>':'')+rows.map(r=>'<div class="crow">'+r+'</div>').join('')+'</div>';
+const li=a=>'<ol class="stp">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+
+function grid(lines){let W=0;lines.forEach(l=>l.p.forEach(([s,e])=>{W=Math.max(W,e+1)}));
+ return '<div class="scroll"><div class="cg" style="--w:'+W+'">'+lines.map(l=>{const c=Array(W).fill('');l.p.forEach(([s,e])=>{s=String(s);for(let i=0;i<s.length;i++){const k=e-s.length+1+i;if(k>=0)c[k]=s[i]}});return '<div class="cr '+(l.k||'')+'">'+c.map((x,k)=>l.tap&&x?'<button type="button" class="tc" data-c="'+k+'">'+esc(x)+'</button>':'<span>'+esc(x)+'</span>').join('')+'</div>'}).join('')+'</div></div>'}
+
+function addEx(ns){const sum=ns.reduce((x,y)=>x+y,0),L=Math.max(String(sum).length,...ns.map(n=>String(n).length)),W=L+1;let c=0;const car=[],tx=[];
+ for(let i=0;i<L;i++){const ds=ns.filter(n=>String(n).length>i).map(n=>Math.floor(n/10**i)%10);if(!ds.length&&!c)break;const s=ds.reduce((x,y)=>x+y,0)+c;
+  tx.push(ST[i]+': '+(ds.length?ds.join(' + ')+(c?' + '+c+' (Übertrag)':'')+' = '+s:'nur der Übertrag '+c)+' → schreibe '+(s%10)+(s>=10?', Übertrag '+Math.floor(s/10):''));
+  c=Math.floor(s/10);if(c)car.push([c,W-2-i])}
+ const lines=ns.map((n,j)=>({p:j?[['+',0],[n,W-1]]:[[n,W-1]]}));lines.push({p:car,k:'c'});lines.push({p:[[sum,W-1]],k:'u r'});
+ return grid(lines)+li(tx)}
+
+function subEx(m,subs){const tot=subs.reduce((x,y)=>x+y,0),res=m-tot,L=String(m).length,W=L+1;let k=0;const car=[],tx=[];
+ if(subs.length>1)tx.push('Mehrere Zahlen abziehen: In jeder Spalte werden die unteren Ziffern zuerst addiert, dann wird bis zur oberen Ziffer ergänzt.');
+ for(let i=0;i<L;i++){const ds=subs.filter(n=>String(n).length>i).map(n=>Math.floor(n/10**i)%10),md=Math.floor(m/10**i)%10,s=ds.reduce((x,y)=>x+y,0)+k,r=((md-s)%10+10)%10,nk=(s+r-md)/10;
+  const parts=[...ds,...(k?[k]:[])];
+  if(!parts.length)tx.push(ST[i]+': nichts abzuziehen → schreibe '+md);
+  else tx.push(ST[i]+': '+(parts.length>1?parts.join(' + ')+' = '+s+'; ':'')+'von '+s+' bis '+(md+10*nk)+' sind '+r+' → schreibe '+r+(nk?', Übertrag '+nk:''));
+  k=nk;if(k)car.push([k,W-2-i])}
+ const lines=[{p:[[m,W-1]]},...subs.map(n=>({p:[[MI,0],[n,W-1]]})),{p:car,k:'c'},{p:[[res,W-1]],k:'u r'}];
+ return grid(lines)+li(tx)}
+
+function mulEx(a,b){const A=String(a),B=String(b),L=A.length,M=B.length,P=a*b,lines=[{p:[[A+'·'+B,L+M]]}],tx=[],vals=[];
+ for(let i=0;i<M;i++){const d=+B[i],p=a*d;lines.push({p:[[p,L+1+i]],k:i==0?'u':''});vals.push(p*10**(M-1-i));tx.push(fmt(a)+' · '+d+' = '+fmt(p)+' → letzte Ziffer unter die '+d+' schreiben')}
+ if(M>1){lines.push({p:[[P,L+M]],k:'u r'});tx.push('Teilprodukte stellengerecht addieren: '+vals.map(fmt).join(' + ')+' = '+fmt(P))}else lines[1].k='u r';
+ return grid(lines)+li(tx)}
+
+function divEx(a,b){const A=String(a),q=Math.floor(a/b),rem=a%b,hdr=A+':'+b+'='+q+(rem?' R '+rem:''),lines=[{p:[[hdr,hdr.length]]}],tx=[];let cur=0,st=false;
+ for(let i=0;i<A.length;i++){cur=cur*10+ +A[i];
+  if(!st&&cur<b&&i<A.length-1)continue;
+  if(st){lines.push({p:[[cur,i+1]],k:'u'});tx.push(A[i]+' herunterholen → '+fmt(cur))}
+  else tx.push('Erste Teilzahl, die mindestens '+b+' ist: '+fmt(cur));
+  st=true;const d=Math.floor(cur/b),pr=d*b;
+  tx.push(fmt(cur)+' : '+b+' = '+d+', denn '+d+' · '+b+' = '+fmt(pr)+(cur-pr?', Rest '+fmt(cur-pr):', kein Rest'));
+  lines.push({p:[[MI+pr,i+1]]});cur-=pr}
+ lines.push({p:[[cur,A.length]],k:'u'});
+ tx.push('Ergebnis: '+fmt(q)+(rem?' Rest '+fmt(rem):''));
+ return grid(lines)+li(tx)}
+
+/* --- Kapitel 1 --- */
+const OG=[['einen Lkw','t'],['Arzneimittelmengen','mg'],['einen Apfel','g'],['einen Schulranzen','kg'],['einen Elefanten','t'],['den Wirkstoff einer Tablette','mg'],['eine Tafel Schokolade','g'],['einen erwachsenen Menschen','kg'],['einen Brief','g'],['eine Waschmaschine','kg'],['ein Containerschiff','t'],['eine Ameise','mg'],['einen Sack Kartoffeln','kg'],['einen Bus','t'],['ein Brötchen','g'],['ein Salzkorn','mg'],['ein Fahrrad','kg'],['einen Radiergummi','g'],['einen Hund','kg'],['ein Flugzeug','t'],['eine Mücke','mg'],['ein Stück Butter','g']];
+const OZ=[['eine Kochzeit','min'],['die Feriendauer','d'],['einen 100-m-Lauf','s'],['einen Schultag','h'],['das Zähneputzen','min'],['einen Flug nach Spanien','h'],['einen Wimpernschlag','s'],['eine Klassenfahrt','d'],['ein Fußballspiel','min'],['einen Werbespot','s'],['den Nachtschlaf','h'],['die Weihnachtsferien','d'],['eine Ampelphase','s'],['die Hausaufgaben','min'],['eine lange Autofahrt','h'],['einen Sprung vom Beckenrand','s'],['einen Urlaub','d'],['eine Pause zwischen zwei Stunden','min']];
+const UG=['mg','g','kg','t'],UZ=['s','min','h','d'];
+function bAssign(list,units,txt){return p=>({q:txt+'<div class="tl">'+p.it.map(i=>'<div class="tm"><b>'+esc(list[i][0])+'</b>§</div>').join('')+'</div>',s:p.it.map(i=>P(units,list[i][1],true)),
+ ex:li(p.it.map(i=>esc(list[i][0])+' → '+list[i][1]))+(units==UG?'<p>1 t = 1000 kg · 1 kg = 1000 g · 1 g = 1000 mg</p>':'<p>1 d = 24 h · 1 h = 60 min · 1 min = 60 s</p>')})}
+const gAssign=list=>()=>{const a=R(0,list.length-1);let b;do b=R(0,list.length-1);while(b==a);return {it:[a,b]}};
+const UP={kgg:['kg','g'],gmg:['g','mg'],tkg:['t','kg']};
+function bG2(p){const [U,u]=UP[p.u],T=p.a*1000+p.b;
+ const ex=li(['1 '+U+' = 1000 '+u,p.a+' '+U+' = '+fmt(p.a*1000)+' '+u,fmt(p.a*1000)+' '+u+' + '+p.b+' '+u+' = '+fmt(T)+' '+u,'Mit Komma in '+U+': '+fmt(T)+' '+u+' = '+dec(T,1000)+' '+U+' (drei Stellen hinter dem Komma sind '+u+')']);
+ if(p.rev)return {q:'Wandle in die angegebenen Einheiten um.'+chn(fmt(T)+' '+u,[OP('=')+gp('§',un(U))+gp('§',un(u))]),s:[N(p.a),N(p.b)],ex};
+ return {q:'Wandle in die angegebenen Einheiten um.'+chn(p.a+' '+U+' '+p.b+' '+u,[OP('=')+gp('§',un(U)),OP('=')+gp('§',un(u))]),s:[N(T/1000,{d:dec(T,1000)}),N(T)],ex}}
+function gG2(){return {u:PK(['kgg','gmg','tkg']),a:R(1,40),b:PK([500,250,750,50,5,100,300,800,20,125,600,900,400]),rev:Math.random()<.3}}
+function bZ2(p){const x=p.x;switch(p.k){
+ case 'h5':{const m=x*60+30;return {q:'Wandle in die angegebenen Einheiten um.'+chn(x+',5 h',[OP('=')+gp('§',un('h'))+gp('§',un('min')),OP('=')+gp('§',un('min')),OP('=')+gp('§',un('s'))]),s:[N(x),N(30),N(m),N(m*60)],ex:li(['0,5 h ist eine halbe Stunde = 30 min',x+',5 h = '+x+' h 30 min',x+' · 60 min + 30 min = '+m+' min',m+' · 60 s = '+fmt(m*60)+' s'])}}
+ case 'm5':{const s=x*60+30;return {q:'Wandle in die angegebenen Einheiten um.'+chn(x+',5 min',[OP('=')+gp('§',un('min'))+gp('§',un('s')),OP('=')+gp('§',un('s'))]),s:[N(x),N(30),N(s)],ex:li(['0,5 min ist eine halbe Minute = 30 s',x+' · 60 s + 30 s = '+s+' s'])}}
+ case 'd':return {q:'Wandle in Stunden um.'+chn(x+' d',[OP('=')+gp('§',un('h'))]),s:[N(x*24)],ex:li(['1 d = 24 h',x+' · 24 h = '+x*24+' h'])};
+ case 'hm':return {q:'Wandle in Minuten um.'+chn(x+' h '+p.y+' min',[OP('=')+gp('§',un('min'))]),s:[N(x*60+p.y)],ex:li([x+' h = '+x+' · 60 min = '+x*60+' min',x*60+' min + '+p.y+' min = '+(x*60+p.y)+' min'])};
+ case 'mh':return {q:'Wandle um.'+chn(x+' min',[OP('=')+gp('§',un('h'))+gp('§',un('min'))]),s:[N(Math.floor(x/60)),N(x%60)],ex:li(['Wie oft passen 60 min hinein? '+Math.floor(x/60)+' mal = '+Math.floor(x/60)*60+' min','Rest: '+x+' − '+Math.floor(x/60)*60+' = '+x%60+' min'])};
+ case 'sm':return {q:'Wandle um.'+chn(x+' s',[OP('=')+gp('§',un('min'))+gp('§',un('s'))]),s:[N(Math.floor(x/60)),N(x%60)],ex:li(['Wie oft passen 60 s hinein? '+Math.floor(x/60)+' mal = '+Math.floor(x/60)*60+' s','Rest: '+x+' − '+Math.floor(x/60)*60+' = '+x%60+' s'])};
+ case 'dh':return {q:'Wandle in Stunden um.'+chn(x+' d '+p.y+' h',[OP('=')+gp('§',un('h'))]),s:[N(x*24+p.y)],ex:li([x+' d = '+x+' · 24 h = '+x*24+' h',x*24+' h + '+p.y+' h = '+(x*24+p.y)+' h'])}}}
+function gZ2(){const k=PK(['h5','m5','d','hm','mh','sm','dh']);return k=='mh'?{k,x:R(61,299)}:k=='sm'?{k,x:R(61,599)}:k=='hm'?{k,x:R(1,5),y:R(1,59)}:k=='dh'?{k,x:R(1,4),y:R(1,23)}:{k,x:R(1,9)}}
+
+/* --- Kapitel 2 --- */
+const TN={'+':['1. Summand','2. Summand','Summe','Wert der Summe'],[MI]:['Minuend','Subtrahend','Differenz','Wert der Differenz'],'·':['1. Faktor','2. Faktor','Produkt','Wert des Produkts'],':':['Dividend','Divisor','Quotient','Wert des Quotienten']};
+function bTerms(p){const c=calc(p.op,p.a,p.b),T=TN[p.op],parts=[fmt(p.a),fmt(p.b),fmt(p.a)+' '+p.op+' '+fmt(p.b),fmt(c)],o=p.ord||[0,1,2,3];
+ return {q:'Ordne die Begriffe richtig zu. Tipp: Auch die ganze Rechnung hat einen eigenen Namen.<div class="eq">'+parts[2]+' = '+parts[3]+'</div><div class="tl tms">'+o.map(i=>'<div class="tm"><b class="hand big">'+parts[i]+'</b>§</div>').join('')+'</div>',s:o.map(i=>P(T,T[i],true)),ex:li([0,1,2,3].map(i=>parts[i]+' heißt '+T[i]))+'<p>Achtung: Die ganze Rechnung „'+parts[2]+'“ heißt '+T[2]+'. Das Ergebnis '+parts[3]+' ist der '+T[3]+'.</p><p class="muted">In der Grundschule und in vielen Lernvideos heißt oft schon das Ergebnis „'+T[2]+'“. Euer Buch trennt genauer: '+T[2]+' ist die ganze Rechnung, das Ergebnis ist der '+T[3]+'.</p>'}}
+const gTerms=op=>()=>{const ord=SH([0,1,2,3]);if(op=='+')return {op,a:R(100,899),b:R(11,99),ord};if(op==MI)return {op,a:R(200,899),b:R(11,99),ord};if(op=='·')return {op,a:R(3,9),b:R(12,79),ord};const b=R(3,9);return {op,a:b*R(12,99),b,ord}};
+
+function nlSvg(Rg,arr){const px=Rg<=40?16:Rg<=60?12:Rg<=100?8:5,W=Rg*px+44,H=124,x=v=>22+v*px;
+ let s='<svg class="nl" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Zahlenstrahl von 0 bis '+Rg+'"><defs><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--bl)"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--rd)"/></marker></defs>';
+ s+='<line x1="'+(x(0)-8)+'" y1="86" x2="'+(x(Rg)+14)+'" y2="86" stroke="currentColor" stroke-width="2"/>';
+ for(let v=0;v<=Rg;v++){const h=v%10==0?13:v%5==0?9:5;s+='<line x1="'+x(v)+'" y1="'+(86-h)+'" x2="'+x(v)+'" y2="'+(86+h)+'" stroke="currentColor" stroke-width="'+(v%10?1:2)+'"/>';if(v%10==0)s+='<text x="'+x(v)+'" y="116" text-anchor="middle" font-size="16" fill="currentColor" font-family="Patrick Hand,cursive">'+v+'</text>'}
+ arr.forEach(a=>{if(!(a.f>=0&&a.t>=0&&a.f<=Rg&&a.t<=Rg)||a.f===a.t)return;const lift=Math.min(62,18+Math.abs(a.t-a.f)*px*.22)+(a.k?0:0),y=a.k?78:82,c=a.k?'var(--rd)':'var(--bl)';
+  s+='<path d="M'+x(a.f)+' '+y+' Q'+(x(a.f)+x(a.t))/2+' '+(y-lift*2)+' '+x(a.t)+' '+y+'" fill="none" stroke="'+c+'" stroke-width="3" marker-end="url(#'+(a.k?'ar':'ab')+')"/>'});
+ return s+'</svg>'}
+function bZS(p){const c=calc(p.op,p.a,p.b),Rg=Math.max(20,(Math.floor(Math.max(p.a,c)/10)+1)*10),fin=nlSvg(Rg,[{f:0,t:p.a,k:0},{f:p.a,t:c,k:1}]),
+ ex='<p>Der blaue Pfeil geht von 0 bis '+p.a+'. Der rote Pfeil startet bei '+p.a+' und geht '+p.b+' Schritte nach '+(p.op=='+'?'rechts':'links')+' bis '+c+'.</p><div class="scroll">'+fin+'</div>';
+ if(p.m=='read')return {q:'Welche Aufgabe zeigt der Zahlenstrahl? Der blaue Pfeil zeigt die erste Zahl, der rote Pfeil die Rechnung.¶'+chn('',[gp('§','§','§'),OP('=')+gp('§')]),s:[N(p.a),P(['+',MI],p.op,true),N(p.b),N(c)],pic:fin,ex};
+ return {q:'Stelle <b class="hand big">'+p.a+' '+p.op+' '+p.b+'</b> am Zahlenstrahl dar. Trage die Pfeile ein, das Bild zeichnet mit.¶<div class="tl"><div>Blauer Pfeil: von 0 bis §</div><div>Roter Pfeil: von <span class="grp">§ bis §</span></div><div>Ergebnis: §</div></div>',s:[N(p.a),N(p.a),N(c),N(c)],pic:nlSvg(Rg,[]),live:v=>nlSvg(Rg,[{f:0,t:v[0],k:0},{f:v[1],t:v[2],k:1}]),ex}}
+function gZS(){const m=Math.random()<.5?'read':'draw';if(Math.random()<.5){const a=R(5,50);return {m,op:'+',a,b:R(3,Math.min(40,90-a))}}const a=R(15,80);return {m,op:MI,a,b:R(3,a-2)}}
+
+function bKopf(p){const {op,a,b}=p,c=calc(op,a,b);let tx;
+ if(op=='+'){if(b%10>=7){const u=Math.ceil(b/10)*10,k=u-b;tx=[b+' ist fast '+u+'. Erst '+u+' dazu, dann '+k+' wieder weg.',fmt(a)+' + '+u+' = '+fmt(a+u),fmt(a+u)+' '+MI+' '+k+' = '+fmt(c)]}else{const z=b-b%10;tx=['Erst die Zehner, dann die Einer.',fmt(a)+' + '+z+' = '+fmt(a+z),fmt(a+z)+' + '+b%10+' = '+fmt(c)]}}
+ else if(op==MI){const h=b>=100?b-b%100:b-b%10,z=b-h;tx=['In Schritten abziehen: '+fmt(b)+' = '+fmt(h)+(z?' + '+z:''),fmt(a)+' '+MI+' '+fmt(h)+' = '+fmt(a-h)].concat(z?[fmt(a-h)+' '+MI+' '+z+' = '+fmt(c)]:[])}
+ else if(op=='·'){const n=Math.round(b/10)*10,d=b-n;tx=[b+' liegt nahe bei '+n+'.',a+' · '+b+' = '+a+' · '+n+' '+(d<0?MI:'+')+' '+a+' · '+Math.abs(d),'= '+fmt(a*n)+' '+(d<0?MI:'+')+' '+a*Math.abs(d)+' = '+fmt(c)]}
+ else{let z=0,x=a,y=b;while(x%10==0&&y%10==0){x/=10;y/=10;z++}tx=['Streiche bei beiden Zahlen gleich viele Endnullen ('+z+').',fmt(a)+' : '+fmt(b)+' = '+fmt(x)+' : '+fmt(y)+' = '+fmt(c)]}
+ return {q:'Berechne geschickt im Kopf.'+chn(fmt(a)+' '+op+' '+fmt(b),[OP('=')+gp('§')]),s:[N(c)],ex:li(tx)}}
+const gKopf=op=>()=>{if(op=='+')return {op,a:R(120,899),b:R(3,9)*10-R(1,3)};if(op==MI){const a=R(100,990)*10;return {op,a,b:R(5,Math.min(40,a/10-1))*10}}
+ if(op=='·')return {op,a:R(3,9),b:R(2,9)*10+PK([-1,1])};if(Math.random()<.5){const d=R(2,9)*100,q=R(2,9)*10;return {op,a:d*q,b:d}}const d=R(2,9)*10,q=R(2,9)*100;return {op,a:d*q,b:d}};
+
+function bMiss(p){const {op,a,b,pos}=p,c=calc(op,a,b),x=pos?b:a,o=pos?a:b,A=pos?fmt(a):'§',B=pos?'§':fmt(b);let u;
+ if(op=='+')u=fmt(c)+' '+MI+' '+fmt(o)+' = '+fmt(x);else if(op==MI)u=pos?fmt(a)+' '+MI+' '+fmt(c)+' = '+fmt(x):fmt(c)+' + '+fmt(b)+' = '+fmt(x);
+ else if(op=='·')u=fmt(c)+' : '+fmt(o)+' = '+fmt(x);else u=pos?fmt(a)+' : '+fmt(c)+' = '+fmt(x):fmt(c)+' · '+fmt(b)+' = '+fmt(x);
+ return {q:'Bestimme die fehlende Zahl.<div class="eq">'+A+' '+op+' '+B+' = '+fmt(c)+'</div>',s:[N(x)],ex:li(['Rechne mit der Umkehraufgabe: '+u,'Probe: '+fmt(a)+' '+op+' '+fmt(b)+' = '+fmt(c)])}}
+const gMiss=ops=>()=>{const op=PK(ops),pos=R(0,1);if(op=='+')return {op,pos,a:R(11,79),b:R(11,89)};if(op==MI){const a=R(40,99);return {op,pos,a,b:R(11,a-5)}}if(op=='·')return {op,pos,a:R(3,9),b:R(11,25)};const b=R(3,9);return {op,pos,a:b*R(6,19),b}};
+
+const CTX=[['Ein Fernfahrer hat folgende Teilstrecken zurückzulegen','Welche Strecke legt er insgesamt ungefähr zurück?'],['Eine Familie fährt mit dem Wohnmobil durch Europa. Die drei Etappen sind','Wie weit fährt sie ungefähr?'],['Ein Lieferwagen fährt in drei Wochen diese Strecken','Wie viele Kilometer sind das ungefähr?'],['Eine Pilotin fliegt an einem Tag drei Strecken','Wie weit fliegt sie ungefähr?']];
+function bUA(p){const rr=p.n.map(n=>r10(n,100)),t=rr.reduce((x,y)=>x+y,0);
+ return {q:CTX[p.x][0]+': '+p.n.map(n=>fmt(n)+'&nbsp;km').join(', ')+'. '+CTX[p.x][1]+' Runde jede Strecke auf Hunderter und rechne im Kopf.'+chn('',p.n.map(n=>gp(fmt(n)+'&nbsp;km','≈','§',un('km'))).concat([gp('Überschlag','≈','§',un('km'))])),s:[...rr.map(v=>N(v)),N(t)],
+ ex:li(p.n.map((n,i)=>{const z=Math.floor(n/10)%10;return fmt(n)+' → '+fmt(rr[i])+', weil die Zehnerziffer '+z+(z>=5?' (5 oder mehr: aufrunden)':' (kleiner als 5: abrunden)')}).concat([rr.map(fmt).join(' km + ')+' km = '+fmt(t)+' km']))}}
+const gUA=()=>({x:R(0,3),n:SH([R(1001,2999),R(501,999),R(1001,2999)])});
+
+function bAdd(p){return {q:'Berechne schriftlich.'+chn(p.n.map(fmt).join(' + '),[OP('=')+gp('§')]),s:[N(p.n.reduce((x,y)=>x+y,0))],ex:addEx(p.n)}}
+const gAdd=()=>Math.random()<.5?{n:[R(1000,8999),R(100,999)]}:{n:[R(1000,4999),R(1000,3999),R(100,1999)]};
+function bSub(p){return {q:'Berechne schriftlich.'+chn(fmt(p.m)+' '+MI+' '+p.s.map(fmt).join(' '+MI+' '),[OP('=')+gp('§')]),s:[N(p.m-p.s.reduce((x,y)=>x+y,0))],ex:subEx(p.m,p.s)}}
+const gSub=()=>{if(Math.random()<.5){const m=R(1100,9999);return {m,s:[R(100,999)]}}const m=R(3000,9999),a=R(1000,Math.floor(m/2)),b=R(100,m-a-10);return {m,s:[a,b]}};
+
+const GIRL=['Lisa','Mia','Emma','Lea','Sofia'],BOY=['Paul','Ben','Noah','Finn','Elias'],ITEM=['Gummibärchen','Nüsse','Studentenfutter','Bonbons','Kekse','Popcorn'];
+function bGr(p){const pr=GIRL.includes(p.w)?'sie':'er';
+ if(p.k=='mul')return {q:p.w+' kauft '+p.n+' Tüten '+p.i+'. In jeder Tüte sind '+p.x+' g. Wie viel g '+p.i+' hat '+pr+' insgesamt gekauft?'+chn('',[gp('Antwort:','§'),'<span class="lbl">Einheit:</span>§']),s:[N(p.n*p.x),P(['g','Tüten'],'g',true)],ex:li([p.x+' g · '+p.n+' = '+fmt(p.n*p.x)+' g','Größe mal Zahl ergibt wieder eine Größe, also mit der Einheit g.',p.w+' hat insgesamt '+fmt(p.n*p.x)+' g gekauft.'])};
+ const c=p.y/p.z;return {q:p.w+' verteilt '+fmt(p.y)+' g '+p.i+' auf kleine Tütchen mit je '+p.z+' g Inhalt. Wie viele Tütchen kann '+pr+' füllen?'+chn('',[gp('Antwort:','§'),'<span class="lbl">Einheit:</span>§']),s:[N(c),P(['g','Tütchen'],'Tütchen',true)],ex:li([fmt(p.y)+' g : '+p.z+' g = '+c,'Größe geteilt durch Größe mit gleicher Einheit ergibt eine reine Zahl ohne g.',p.w+' kann '+c+' Tütchen füllen.'])}}
+const gGr=()=>{const w=PK([...GIRL,...BOY]),i=PK(ITEM);if(Math.random()<.5)return {k:'mul',w,i,n:R(3,9),x:PK([125,150,200,250,300,350,400,450,500])};const z=PK([10,20,25,30,40,50,60,75]);return {k:'div',w,i,z,y:z*R(4,30)}};
+
+function bNull(p){const a=p.a,T={a0:[a+' · 0','0','Wird eine Zahl mit 0 multipliziert, ist das Ergebnis 0.'],'0a':['0 · '+a,'0','0 mal eine Zahl ist immer 0.'],'0d':['0 : '+a,'0','0 geteilt durch eine Zahl (nicht 0) ist 0, denn 0 · '+a+' = 0.'],d0:[a+' : 0','nicht lösbar','Durch null kann man nicht dividieren: Keine Zahl mal 0 ergibt '+a+'.']}[p.k];
+ return {q:'Berechne, falls zulässig.'+chn(T[0],[OP('=')+'§']),s:[P(['0',String(a),'1','nicht lösbar'],T[1])],ex:'<p>'+T[2]+'</p>'}}
+const gNull=()=>({k:PK(['a0','0a','0d','d0']),a:R(2,99)});
+
+function bUM(p){const ra=r10(p.a,p.pa),rb=r10(p.b,p.pb),res=calc(p.op,ra,rb);
+ return {q:'Ermittle ein ungefähres Ergebnis durch Überschlag. Runde '+fmt(p.a)+' auf '+PN[p.pa]+' und '+p.b+' auf '+PN[p.pb]+'.'+chn(fmt(p.a)+' '+p.op+' '+p.b,[gp(fmt(p.a),'≈','§'),gp(p.b,'≈','§'),gp('Überschlag:','§')]),s:[N(ra),N(rb),N(res)],
+ ex:li([fmt(p.a)+' ≈ '+fmt(ra),p.b+' ≈ '+fmt(rb),fmt(ra)+' '+p.op+' '+fmt(rb)+' = '+fmt(res)+(p.op=='·'?' (rechne '+fmt(ra/p.pa)+' · '+fmt(rb/p.pb)+' und hänge die Nullen an)':' (Nullen streichen: '+fmt(ra/p.pb)+' : '+rb/p.pb+')')])}}
+const gUM=()=>{if(Math.random()<.5){const two=Math.random()<.5;return {op:'·',a:R(11,79)*100+R(-45,45),b:two?R(2,9)*10+PK([-3,-2,-1,1,2,3]):R(2,9)*100+R(-30,30),pa:100,pb:two?10:100}}
+ const D=R(2,9)*10,Q=R(2,9)*100;return {op:':',a:Q*D+R(-40,40),b:D+PK([-2,-1,1,2]),pa:100,pb:10}};
+
+function bMul(p){return {q:'Berechne schriftlich.'+chn(fmt(p.a)+' · '+fmt(p.b),[OP('=')+gp('§')]),s:[N(p.a*p.b)],ex:mulEx(p.a,p.b)}}
+const gMul=()=>Math.random()<.6?{a:R(101,999),b:R(11,99)}:{a:R(1001,9999),b:R(101,999)};
+function bDiv(p){const q=Math.floor(p.a/p.b),r=p.a%p.b;return {q:'Berechne schriftlich. Bleibt kein Rest, schreibe 0 oder lass das Feld leer.'+chn(fmt(p.a)+' : '+p.b,[OP('=')+gp('§'),OP('')+gp('Rest','§')]),s:[N(q),N(r,{z:1})],ex:divEx(p.a,p.b)}}
+const gDiv=()=>{if(Math.random()<.4){const b=R(2,9);return {a:b*R(Math.ceil(1000/b),Math.floor(9999/b)),b}}const b=R(12,49),q=R(Math.ceil(1000/b),Math.floor(9000/b)),r=Math.random()<.4?R(1,b-1):0;return {a:b*q+r,b}};
+
+const CH=[{id:'k1',t:'Kapitel 1: Natürliche Zahlen und Größen – Gewichte und Zeiten',s:'Gewichte und Zeiten'},{id:'k2a',t:'Kapitel 2: Rechnen mit natürlichen Zahlen – Addieren und Subtrahieren',s:'Addieren und Subtrahieren'},{id:'k2m',t:'Kapitel 2: Rechnen mit natürlichen Zahlen – Multiplizieren und Dividieren',s:'Multiplizieren und Dividieren'}];
+const CO=[
+ {id:'g1',ch:'k1',n:'1',s:'Gewichtseinheiten zuordnen',t:'Ich kann für verschiedene Gewichtseinheiten typische Objekte angeben und für Objekte zweckmäßige Gewichtseinheiten auswählen.',p:'S. 38/39 Information · S. 39 Ü 1 bis 2',b:bAssign(OG,UG,'Ordne die passende Gewichtseinheit (mg, g, kg oder t) zu. In welcher Einheit misst man das Gewicht von …'),g:gAssign(OG),o:[{it:[0,1]}]},
+ {id:'g2',ch:'k1',n:'2',s:'Gewichte umwandeln',t:'Ich kann Gewichtsangaben in verschiedenen Gewichtseinheiten ausdrücken.',p:'S. 38 Einführung · S. 38/39 Information · S. 40 Ü 3 bis 7',b:bG2,g:gG2,o:[{u:'kgg',a:21,b:500},{u:'gmg',a:12,b:400},{u:'tkg',a:1,b:430}]},
+ {id:'z1',ch:'k1',n:'3',s:'Zeiteinheiten zuordnen',t:'Ich kann für verschiedene Zeiteinheiten typische Anwendungen angeben und für Zeitspannen zweckmäßige Zeiteinheiten auswählen.',p:'S. 42 Ü 2',b:bAssign(OZ,UZ,'Ordne die passende Zeiteinheit (s, min, h oder d) zu. In welcher Einheit misst man …'),g:gAssign(OZ),o:[{it:[0,1]}]},
+ {id:'z2',ch:'k1',n:'4',s:'Zeitspannen umwandeln',t:'Ich kann Zeitspannen in verschiedenen Zeiteinheiten angeben.',p:'S. 42 Information · S. 43 Ü 4 bis 6',b:bZ2,g:gZ2,o:[{k:'h5',x:1},{k:'d',x:2},{k:'m5',x:5}]},
+ {id:'a1a',ch:'k2a',n:'1a',s:'Fachausdrücke der Addition',t:'Ich kann die Fachausdrücke der Addition passend verwenden.',p:'S. 62 Information',b:bTerms,g:gTerms('+'),o:[{op:'+',a:217,b:63}]},
+ {id:'a1b',ch:'k2a',n:'1b',s:'Fachausdrücke der Subtraktion',t:'Ich kann die Fachausdrücke der Subtraktion passend verwenden.',p:'S. 62 Information',b:bTerms,g:gTerms(MI),o:[{op:MI,a:374,b:52}]},
+ {id:'a2',ch:'k2a',n:'2',s:'Zahlenstrahl',t:'Ich kann die Addition und Subtraktion natürlicher Zahlen am Zahlenstrahl darstellen.',p:'S. 63 Information',b:bZS,g:gZS,o:[{m:'draw',op:'+',a:35,b:44},{m:'draw',op:MI,a:36,b:17}]},
+ {id:'a3',ch:'k2a',n:'3',s:'Geschickt im Kopf + und −',t:'Ich kann zwei Zahlen im Kopf geschickt addieren bzw. subtrahieren.',p:'S. 64 WA 3 · S. 64 Ü 4, 5',b:bKopf,g:()=>gKopf(PK(['+',MI]))(),o:[{op:'+',a:287,b:78},{op:MI,a:2520,b:150}]},
+ {id:'a4',ch:'k2a',n:'4',s:'Fehlende Zahl bei + und −',t:'Ich kann Addition und Subtraktion als entgegengesetzte Rechenarten verwenden.',p:'S. 63 Information · S. 66 Ü 17 bis 19',b:bMiss,g:gMiss(['+',MI]),o:[{op:'+',pos:1,a:25,b:67},{op:MI,pos:0,a:74,b:57}]},
+ {id:'a5',ch:'k2a',n:'5',s:'Überschlag bei Summen',t:'Ich kann Überschlagsrechnungen durchführen.',p:'S. 67 Zum Erarbeiten · S. 68 Ü 1',b:bUA,g:gUA,o:[{x:0,n:[1526,862,2134]}]},
+ {id:'a6',ch:'k2a',n:'6',s:'Schriftlich addieren',t:'Ich kann mehrere Zahlen schriftlich addieren.',p:'S. 67 Zum Erarbeiten · S. 68 Ü 1 bis 3',b:bAdd,g:gAdd,o:[{n:[2457,988]},{n:[2207,5507,1108]}]},
+ {id:'a7',ch:'k2a',n:'7',s:'Schriftlich subtrahieren',t:'Ich kann mehrere Zahlen schriftlich subtrahieren.',p:'S. 67 Zum Erarbeiten · S. 68 Ü 4 bis 6',b:bSub,g:gSub,o:[{m:2320,s:[856]},{m:3825,s:[2427,1184]}]},
+ {id:'m1a',ch:'k2m',n:'1a',s:'Fachausdrücke der Multiplikation',t:'Ich kann die Fachausdrücke der Multiplikation passend verwenden.',p:'S. 76 Information',b:bTerms,g:gTerms('·'),o:[{op:'·',a:6,b:57}]},
+ {id:'m1b',ch:'k2m',n:'1b',s:'Fachausdrücke der Division',t:'Ich kann die Fachausdrücke der Division passend verwenden.',p:'S. 76 Information',b:bTerms,g:gTerms(':'),o:[{op:':',a:272,b:4}]},
+ {id:'m2',ch:'k2m',n:'2',s:'Größen mal und geteilt',t:'Ich kann beim Multiplizieren und Dividieren von Größen richtig mit den Einheiten umgehen.',p:'S. 76 WA 2 mit Information · S. 77 Ü 8 bis 11',b:bGr,g:gGr,o:[{k:'mul',w:'Lisa',i:'Gummibärchen',n:5,x:250},{k:'div',w:'Paul',i:'Gummibärchen',y:300,z:20}]},
+ {id:'m3',ch:'k2m',n:'3',s:'Geschickt im Kopf · und :',t:'Ich kann geschickt im Kopf multiplizieren und dividieren.',p:'S. 76 WA 3 · S. 77 Ü 6',b:bKopf,g:()=>gKopf(PK(['·',':']))(),o:[{op:'·',a:8,b:69},{op:':',a:32000,b:800}]},
+ {id:'m4',ch:'k2m',n:'4',s:'Fehlende Zahl bei · und :',t:'Ich kann Multiplikation und Division als entgegengesetzte Rechenarten verwenden.',p:'S. 79 Information · S. 80 Ü 5 bis 7',b:bMiss,g:gMiss(['·',':']),o:[{op:'·',pos:1,a:9,b:16},{op:':',pos:0,a:91,b:7}]},
+ {id:'m5',ch:'k2m',n:'5',s:'Rechnen mit der Null',t:'Ich kann Multiplikations- und Divisionsaufgaben mit der Null lösen.',p:'S. 79 Information · S. 80 Ü 8',b:bNull,g:gNull,o:[{k:'a0',a:5},{k:'0a',a:7},{k:'0d',a:8},{k:'d0',a:25}]},
+ {id:'m6',ch:'k2m',n:'6',s:'Überschlag bei · und :',t:'Ich kann Überschlagsrechnungen durchführen.',p:'S. 81 Aufgabe 1 · S. 85 Aufgabe 2 · S. 81/82 Ü 2, 3 · S. 86 Ü 7, 8',b:bUM,g:gUM,o:[{op:'·',a:3536,b:597,pa:100,pb:100},{op:':',a:5985,b:19,pa:100,pb:10}]},
+ {id:'m7',ch:'k2m',n:'7',s:'Schriftlich multiplizieren',t:'Ich kann zwei Zahlen schriftlich miteinander multiplizieren.',p:'S. 81 Aufgabe 1 · S. 81/82 Ü 2 bis 6',b:bMul,g:gMul,o:[{a:268,b:18},{a:3472,b:624}]},
+ {id:'m8',ch:'k2m',n:'8',s:'Schriftlich dividieren',t:'Ich kann schriftlich durch ein- und zweistellige Zahlen dividieren.',p:'S. 84/85 Aufgabe 1 und 2 · S. 86 Ü 3, 5, 8',b:bDiv,g:gDiv,o:[{a:1524,b:6},{a:5964,b:28},{a:3487,b:36},{a:8112,b:39}]}];
+const CM={};CO.forEach(c=>CM[c.id]=c);
+const SEEN=new Set();const mkU=id=>{let t,n=0;do{t=mk(id);n++}while(SEEN.has(t.q)&&n<30);SEEN.add(t.q);return t};
+const mk=(id,oi)=>{const c=CM[id],t=c.b(oi===undefined?c.g():c.o[oi]);t.c=id;t.orig=oi!==undefined;return t};
+const LB='Lösungsblatt',EB='eigene Rechnung (kein Lösungsblatt)';
+const TEST=[['g1',0,['t','mg'],EB],['g2',0,[21.5,21500],EB],['g2',1,[12.4,12400],EB],['g2',2,[1.43,1430],EB],['z1',0,['min','d'],EB],['z2',0,[1,30,90,5400],EB],['z2',1,[48],EB],['z2',2,[5,30,330],EB],
+ ['a1a',0,['1. Summand','2. Summand','Summe','Wert der Summe'],LB],['a1b',0,['Minuend','Subtrahend','Differenz','Wert der Differenz'],LB],['a2',0,[35,35,79,79],EB],['a2',1,[36,36,19,19],EB],['a3',0,[365],LB],['a3',1,[2370],LB],['a4',0,[67],LB],['a4',1,[74],LB],['a5',0,[1500,900,2100,4500],LB],['a6',0,[3445],LB],['a6',1,[8822],LB],['a7',0,[1464],LB],['a7',1,[214],LB],
+ ['m1a',0,['1. Faktor','2. Faktor','Produkt','Wert des Produkts'],LB],['m1b',0,['Dividend','Divisor','Quotient','Wert des Quotienten'],LB],['m2',0,[1250,'g'],LB],['m2',1,[15,'Tütchen'],LB],['m3',0,[552],LB],['m3',1,[40],LB],['m4',0,[16],LB],['m4',1,[91],LB],['m5',0,['0'],LB],['m5',1,['0'],LB],['m5',2,['0'],LB],['m5',3,['nicht lösbar'],LB],['m6',0,[3500,600,2100000],LB],['m6',1,[6000,20,300],LB],['m7',0,[4824],LB],['m7',1,[2166528],LB],['m8',0,[254,0],LB],['m8',1,[213,0],LB],['m8',2,[96,31],LB],['m8',3,[208,0],LB]];
+const runTests=()=>TEST.map(([id,oi,exp,src])=>{const t=mk(id,oi),got=t.s.map(s=>s.a);return {id,oi,exp,got,src,ok:exp.length==got.length&&exp.every((e,i)=>typeof e=='number'?Math.abs(e-got[i])<1e-9:e===got[i])}});
+/* ===== ENGINE END ===== */
+if(typeof document=='undefined'){globalThis.E={CO,CM,mk,runTests,parse,dec,fmt,addEx,subEx,mulEx,divEx};}
+else{
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+let S={rate:{},hist:{},err:[]};try{const x=JSON.parse(localStorage.getItem('mathe5')||'null');if(x)S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem('mathe5',JSON.stringify(S))}catch(e){}};
+const stat=id=>{const h=(S.hist[id]||[]).slice(-5);if(h.length<3)return h.length?'o':null;return h.filter(Boolean).length/h.length>=.8?'y':'n'};
+const SYM={y:'✓',n:'✗',o:'…'};
+const stH=id=>{const s=stat(id);return '<span class="st '+(s||'o')+'" title="'+(s=='y'?'sitzt':s=='n'?'noch üben':s=='o'?'zu wenig Aufgaben':'noch nicht geübt')+'">'+(s?SYM[s]:'–')+'</span>'};
+const FACE=['M8 15c2 3 6 3 8 0','M8 15h8','M8 17c2-3 6-3 8 0'],FL=['kann ich gut','kann ich etwas','kann ich noch nicht'];
+const face=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="9.5" r="1.3" fill="currentColor"/><path d="'+FACE[k]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+let cur='heute';
+function view(v){cur=v;$$('.view').forEach(e=>e.hidden=e.id!='v-'+v);$$('#tabs button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ ({heute:rHeute,ueben:rUeben,check:rCheck,fehler:rFehler,rechner:rRechner,spiele:rSpiele}[v]||(()=>{}))();scrollTo(0,0)}
+function rHeute(){$('#chaps').innerHTML=CH.map(ch=>{const cs=CO.filter(c=>c.ch==ch.id),y=cs.filter(c=>stat(c.id)=='y').length;
+ return '<div class="card plain chap"><div><p class="k">'+esc(ch.t.split(':')[0])+'</p><h3>'+esc(ch.s)+'</h3><p class="muted">'+y+' von '+cs.length+' Kompetenzen sitzen</p></div><div class="row" style="margin:0"><button class="b" data-run="chap" data-a="'+ch.id+'">Üben</button><button class="b ghost" data-run="orig" data-a="'+ch.id+'">Aufgaben vom Bogen</button></div><div class="meter"><i style="width:'+(100*y/cs.length)+'%"></i></div></div>'}).join('')}
+function rUeben(){$('#ul').innerHTML=CH.map(ch=>'<div class="card plain"><p class="k">'+esc(ch.t.split(':')[0])+'</p><h2>'+esc(ch.s)+'</h2><ul class="cl">'+CO.filter(c=>c.ch==ch.id).map(c=>'<li><button data-run="comp" data-a="'+c.id+'"><span class="nr">'+c.n+'</span><span>'+esc(c.s)+'</span>'+stH(c.id)+'</button></li>').join('')+'</ul></div>').join('')}
+function rCheck(){$('#cl').innerHTML='<p class="muted">Wie auf dem Bogen: Schätze dich zuerst selbst ein. Das Ergebnis rechts kommt aus deinen letzten fünf Aufgaben: ✓ ab 4 von 5 beim ersten Versuch richtig.</p>'+CH.map(ch=>'<div class="card paper"><h2>'+esc(ch.t)+'</h2><div class="ct">'+CO.filter(c=>c.ch==ch.id).map(c=>'<div class="ci"><span class="nr">'+c.n+'</span><p>'+esc(c.t)+'</p><div class="fx">'+[0,1,2].map(k=>'<button class="face" data-rate="'+c.id+'" data-k="'+k+'" aria-label="'+FL[k]+'" aria-pressed="'+(S.rate[c.id]===k)+'">'+face(k)+'</button>').join('')+'<span class="res">Ergebnis '+stH(c.id)+'</span><button class="lnk" data-run="comp" data-a="'+c.id+'">üben</button></div><span class="nl2">Dort kann ich nachlesen/üben: '+esc(c.p)+'</span></div>').join('')+'</div><div class="row"><button class="b ghost" data-run="orig" data-a="'+ch.id+'">Original-Aufgaben vom Bogen rechnen</button></div></div>').join('')}
+
+/* --- Runde --- */
+let RUN=null;
+function weightPick(ids,n){const w=id=>{const r=S.rate[id],h=(S.hist[id]||[]).slice(-5);return 1+(r===2?2.5:r===1?1:r===0?0:.5)+(h.length?(1-h.filter(Boolean).length/h.length)*3:1.5)};const out=[];let last=null,cnt={};
+ while(out.length<n){const pool=ids.filter(id=>id!=last&&(cnt[id]||0)<2);const ws=pool.map(w),tot=ws.reduce((a,b)=>a+b,0);let x=Math.random()*tot,k=0;while(x>ws[k]&&k<pool.length-1){x-=ws[k];k++}const id=pool[k]||ids[0];out.push(id);cnt[id]=(cnt[id]||0)+1;last=id}return out}
+function start(kind,a){let list,title;SEEN.clear();
+ if(kind=='comp'){list=Array.from({length:6},()=>mkU(a));title=CM[a].s}
+ else if(kind=='chap'){const ch=CH.find(c=>c.id==a);list=weightPick(CO.filter(c=>c.ch==a).map(c=>c.id),8).map(id=>mkU(id));title=ch.s}
+ else if(kind=='orig'){const ch=CH.find(c=>c.id==a);list=[];CO.filter(c=>c.ch==a).forEach(c=>c.o.forEach((_,i)=>list.push(mk(c.id,i))));title='Aufgaben vom Bogen: '+ch.s}
+ else{list=weightPick(CO.map(c=>c.id),10).map(id=>mkU(id));title='Tagesrunde'}
+ RUN={kind,a,list,i:0,title};view('run');show()}
+const wcls=s=>{const l=disp(s).length;return l>7?' w10':l>4?' w7':l<=2?' w2':''};
+function slotH(s,k){if(s.t=='n')return '<span class="slw"><input class="sl'+wcls(s)+'" data-i="'+k+'" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Lücke '+(k+1)+'"></span>';
+ return '<span class="pk" role="group" aria-label="Lücke '+(k+1)+'" data-i="'+k+'">'+s.o.map((o,j)=>'<button type="button" data-j="'+j+'" aria-pressed="false">'+esc(o)+'</button>').join('')+'</span>'}
+function show(){const t=RUN.list[RUN.i],c=CM[t.c],ch=CH.find(x=>x.id==c.ch);t.st='open';let k=0;
+ let q=t.q.replace(/§/g,()=>slotH(t.s[k],k++));q=q.includes('¶')?q.replace('¶','<div class="pic scroll" id="pic">'+(t.pic||'')+'</div><p class="muted" style="margin:0">Der Zahlenstrahl lässt sich zur Seite wischen.</p>'):q;
+ $('#run').innerHTML='<div class="rh"><span>'+esc(RUN.title)+' · Aufgabe '+(RUN.i+1)+' von '+RUN.list.length+'</span><span>'+esc(ch.s)+' · Nr. '+c.n+'</span></div><div class="bar"><i style="width:'+(100*RUN.i/RUN.list.length)+'%"></i></div><article class="card paper"><p class="k">'+esc(c.s)+(t.orig?' · Aufgabe vom Bogen':'')+'</p><div class="q">'+q+'</div><div id="fb" aria-live="polite"></div><div class="act"><button class="b" id="go">Prüfen</button></div></article><button class="lnk" id="quit">Runde beenden</button>';
+ const f=$('#run .sl');if(f&&matchMedia('(pointer:fine)').matches)f.focus()}
+function vals(t){return t.s.map((s,k)=>{if(s.t=='n'){const v=$('#run .sl[data-i="'+k+'"]').value;return v.trim()===''?(s.z?0:null):parse(v)}const b=$('#run .pk[data-i="'+k+'"] [aria-pressed=true]');return b?s.o[+b.dataset.j]:null})}
+const okv=(s,v)=>s.t=='n'?(typeof v=='number'&&!isNaN(v)&&Math.abs(v-s.a)<1e-9):v===s.a;
+const rawv=(t,k)=>{const s=t.s[k];if(s.t=='n'){const v=$('#run .sl[data-i="'+k+'"]').value.trim();return v||'leer'}const b=$('#run .pk[data-i="'+k+'"] [aria-pressed=true]');return b?b.textContent:'nichts gewählt'};
+const plain=t=>{const d=document.createElement('div');d.innerHTML=t.q.replace(/§/g,'__').replace('¶',' ').replace(/<div/g,' <div');return d.textContent.replace(/\s+/g,' ').trim()};
+function go(){const t=RUN.list[RUN.i];
+ if(t.st=='done'||t.st=='fixed'){next();return}
+ if(t.st=='fix')return;
+ const v=vals(t);if(v.some(x=>x===null)){$('#fb').innerHTML='<p class="msg hint">Bitte fülle alle Lücken aus.</p>';return}
+ if(v.some((x,k)=>t.s[k].t=='n'&&isNaN(x))){$('#fb').innerHTML='<p class="msg hint">Bitte nur Zahlen eintragen, Kommazahlen mit Komma (z. B. 21,5).</p>';return}
+ const okA=t.s.map((s,k)=>okv(s,v[k]));t.res=okA.every(Boolean)?1:0;t.given=t.s.map((s,k)=>rawv(t,k)).join(' | ');
+ const exH='<details class="ex"'+(t.res?'':' open')+'><summary>Rechenweg</summary>'+t.ex+'</details>';
+ if(t.res){t.st='done';$$('#run .sl').forEach(e=>{e.classList.add('good');e.readOnly=true});$('#fb').innerHTML='<p class="msg ok">Richtig!</p>'+exH;$('#go').textContent=RUN.i+1<RUN.list.length?'Weiter':'Fertig';$('#go').focus();return}
+ t.st='fix';
+ t.s.forEach((s,k)=>{if(okA[k])return;if(s.t=='n'){const e=$('#run .sl[data-i="'+k+'"]');e.classList.add('bad');e.insertAdjacentHTML('beforebegin','<span class="cor">'+esc(disp(s))+'</span>')}else{const g=$('#run .pk[data-i="'+k+'"]');g.querySelectorAll('button').forEach(b=>{if(b.getAttribute('aria-pressed')=='true')b.classList.add('x');if(s.o[+b.dataset.j]===s.a)b.classList.add('sol')})}});
+ S.err.push({c:t.c,q:plain(t),g:t.given,a:t.s.map(disp).join(' | '),d:new Date().toLocaleDateString('de-DE')});if(S.err.length>300)S.err=S.err.slice(-300);save();
+ $('#fb').innerHTML='<p class="msg no">Noch nicht ganz. Die richtige Lösung steht rot über dem Feld. Schreib sie einmal richtig hinein.</p>'+exH;
+ $('#go').textContent='Weiter';$('#go').disabled=true}
+function refix(){const t=RUN.list[RUN.i];if(!t||t.st!='fix')return;const v=vals(t);
+ t.s.forEach((s,k)=>{if(s.t=='n'){const e=$('#run .sl[data-i="'+k+'"]');if(e.classList.contains('bad')||e.classList.contains('good'))e.classList.toggle('good',okv(s,v[k]))}});
+ if(t.s.every((s,k)=>okv(s,v[k]))){t.st='fixed';$('#go').disabled=false;$('#fb').insertAdjacentHTML('afterbegin','<p class="msg ok">Jetzt stimmt’s.</p>');$('#go').focus()}}
+function next(){const t=RUN.list[RUN.i];(S.hist[t.c]=S.hist[t.c]||[]).push(t.res);S.hist[t.c]=S.hist[t.c].slice(-10);save();
+ RUN.i++;if(RUN.i<RUN.list.length)show();else end()}
+function end(){const done=RUN.list.filter(t=>'res' in t),r=done.filter(t=>t.res).length;view('end');
+ const rows=done.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(CM[t.c].n+' '+CM[t.c].s)+'</td><td>'+esc(plain(t))+'</td><td>'+(t.res?'<b style="color:var(--gn)">✓</b>':'<b style="color:var(--rd)">✗</b> '+esc(t.given)+' → richtig: '+esc(t.s.map(disp).join(' | ')))+'</td></tr>').join('');
+ $('#end').innerHTML='<div class="card paper"><p class="k">'+esc(RUN.title)+'</p><h2>'+(done.length?r+' von '+done.length+' Aufgaben beim ersten Versuch richtig':'Runde beendet')+'</h2><p class="muted">Jede falsche Aufgabe hast du danach richtig abgeschrieben. Sie steht auch unter „Fehler“.</p><div class="row"><button class="b" id="again">Nochmal</button><button class="b ghost" id="cp">Liste kopieren</button><button class="b ghost" data-v2="heute">Zur Startseite</button></div></div>'+(done.length?'<div class="card plain"><table class="stack"><thead><tr><th>Nr.</th><th>Kompetenz</th><th>Aufgabe</th><th>Ergebnis</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'');
+ RUN.txt=done.map((t,i)=>(i+1)+'. '+CM[t.c].n+' '+CM[t.c].s+': '+plain(t)+' — '+(t.res?'richtig':'falsch ('+t.given+'), richtig: '+t.s.map(disp).join(' | '))).join('\n')}
+
+/* --- Fehler --- */
+let wipe=false;
+function rFehler(){const cnt={};S.err.forEach(e=>cnt[e.c]=(cnt[e.c]||0)+1);const mx=Math.max(1,...Object.values(cnt));const top=CO.filter(c=>cnt[c.id]).sort((a,b)=>cnt[b.id]-cnt[a.id]);
+ $('#fl').innerHTML='<div class="card paper"><p class="k">Fehler-Muster</p><h2>'+(S.err.length?'Hier hakt es am häufigsten':'Noch keine Fehler gesammelt')+'</h2>'+(top.length?'<div style="display:grid;gap:8px">'+top.map(c=>'<div class="eb"><span>'+esc(c.n+' '+c.s)+'</span><i style="width:'+(100*cnt[c.id]/mx)+'%"></i><b>'+cnt[c.id]+'</b></div>').join('')+'</div><div class="row"><button class="b" data-run="comp" data-a="'+top[0].id+'">'+esc(top[0].s)+' üben</button></div>':'<p class="muted">Sobald eine Aufgabe beim ersten Versuch nicht stimmt, steht sie hier.</p>')+'</div>'+
+ (S.err.length?'<div class="card plain"><h3>Letzte Fehler</h3><table class="stack"><thead><tr><th>Datum</th><th>Kompetenz</th><th>Aufgabe</th><th>Eingabe</th><th>Richtig</th></tr></thead><tbody>'+S.err.slice(-30).reverse().map(e=>'<tr><td>'+esc(e.d)+'</td><td>'+esc(CM[e.c]?CM[e.c].n+' '+CM[e.c].s:e.c)+'</td><td>'+esc(e.q)+'</td><td>'+esc(e.g)+'</td><td>'+esc(e.a)+'</td></tr>').join('')+'</tbody></table><div class="row"><button class="b ghost" id="ecp">Liste kopieren</button><button class="b ghost" id="ewipe">'+(wipe?'Wirklich alles zurücksetzen?':'Fehler und Ergebnisse zurücksetzen')+'</button></div></div>':'')}
+async function copy(txt,btn){try{await navigator.clipboard.writeText(txt);btn.textContent='Kopiert'}catch(e){btn.textContent='Kopieren nicht möglich'}}
+
+/* --- Rechner --- */
+function rRechner(){calcC();calcE();calcR();$('#tout').innerHTML=tests()}
+const nat=s=>{const v=parse(s);return Number.isInteger(v)&&v>=0&&v<1e8?v:null};
+function calcC(){const a=nat($('#ca').value||$('#ca').placeholder),b=nat($('#cb').value||$('#cb').placeholder),op=$('#cop').value,cv=$('#cc').value.trim(),c=cv?nat(cv):null,o=$('#cout');$('#ccl').hidden=op=='·'||op==':';
+ if(a===null||b===null||(cv&&c===null)){o.innerHTML='<p class="msg hint">Bitte natürliche Zahlen bis 99 999 999 eingeben.</p>';return}
+ if(op=='+'){const ns=[a,b].concat(cv&&c!==null?[c]:[]);o.innerHTML='<div class="out">'+ns.map(fmt).join(' + ')+' = '+fmt(ns.reduce((x,y)=>x+y,0))+'</div>'+addEx(ns);return}
+ if(op==MI){const s=[b].concat(cv&&c!==null?[c]:[]),r=a-s.reduce((x,y)=>x+y,0);if(r<0){o.innerHTML='<div class="out">nicht lösbar</div><p>Das Ergebnis wäre kleiner als 0. Mit natürlichen Zahlen geht das nicht.</p>';return}o.innerHTML='<div class="out">'+fmt(a)+' '+MI+' '+s.map(fmt).join(' '+MI+' ')+' = '+fmt(r)+'</div>'+subEx(a,s);return}
+ if(op=='·'){o.innerHTML='<div class="out">'+fmt(a)+' · '+fmt(b)+' = '+fmt(a*b)+'</div>'+(a&&b?mulEx(a,b):'<p>Wird mit 0 multipliziert, ist das Ergebnis 0.</p>');return}
+ if(b===0){o.innerHTML='<div class="out">nicht lösbar</div><p>Durch null kann man nicht dividieren.</p>';return}
+ const q=Math.floor(a/b),r=a%b;o.innerHTML='<div class="out">'+fmt(a)+' : '+fmt(b)+' = '+fmt(q)+(r?' Rest '+fmt(r):'')+'</div>'+(a?divEx(a,b):'<p>0 geteilt durch eine Zahl ist 0.</p>')}
+const UF={mg:[1,'w'],g:[1e3,'w'],kg:[1e6,'w'],t:[1e9,'w'],s:[1,'z'],min:[60,'z'],h:[3600,'z'],d:[86400,'z']};
+function calcE(){const txt=$('#ev').value.trim(),o=$('#eout');let base=0,fam=null,ok=false,bad=false;const re=/(\d+(?:[.,]\d+)?)\s*(mg|kg|g|t|min|h|d|s)(?![a-z])/gi;let m;
+ while((m=re.exec(txt))){const u=m[2].toLowerCase(),v=parse(m[1]);if(fam&&fam!=UF[u][1])bad=true;fam=UF[u][1];base+=v*UF[u][0];ok=true}
+ if(!ok){const v=parse(txt),u=$('#eu').value;if(!isNaN(v)){base=v*UF[u][0];fam=UF[u][1];ok=true}}
+ if(bad){o.innerHTML='<p class="msg hint">Gewichte und Zeiten bitte nicht mischen.</p>';return}if(!ok){o.innerHTML='<p class="msg hint">Zum Beispiel 21 kg 500 g, 1,5 h oder 330 s eingeben.</p>';return}
+ if(fam=='w'){base=Math.round(base);const parts=[['t',1e9],['kg',1e6],['g',1e3],['mg',1]];let r=base;const comp=parts.map(([u,f])=>{const q=Math.floor(r/f);r-=q*f;return q?q+' '+u:''}).filter(Boolean).join(' ');
+  o.innerHTML='<ul class="ul">'+parts.map(([u,f])=>'<li>= '+dec(base,f)+' '+u+'</li>').join('')+'</ul><p class="muted">Gemischt geschrieben: '+(comp||'0 g')+'</p>'}
+ else{base=Math.round(base*1000)/1000;const z=(x)=>{const s=String(+x.toFixed(4)).replace('.',',');return s};let r=base;const comp=[['d',86400],['h',3600],['min',60],['s',1]].map(([u,f])=>{const q=u=='s'?r:Math.floor(r/f);r-=q*f;return q?z(q)+' '+u:''}).filter(Boolean).join(' ');
+  o.innerHTML='<ul class="ul">'+[['s',1],['min',60],['h',3600],['d',86400]].map(([u,f])=>'<li>= '+z(base/f)+' '+u+'</li>').join('')+'</ul><p class="muted">Gemischt geschrieben: '+(comp||'0 s')+'</p>'}}
+function calcR(){const n=nat($('#rv').value),p=+$('#rs').value,o=$('#rout');if(n===null){o.innerHTML='<p class="msg hint">Bitte eine natürliche Zahl eingeben.</p>';return}
+ const r=Math.round(n/p)*p,z=Math.floor(n/(p/10))%10;o.innerHTML='<div class="out">'+fmt(n)+' ≈ '+fmt(r)+'</div><p>Entscheidend ist die Ziffer rechts von der '+PN[p]+'stelle: die '+(ST[Math.log10(p)-1])+'ziffer '+z+'. '+(z>=5?'5 oder mehr: aufrunden.':'Kleiner als 5: abrunden.')+'</p>'}
+function tests(){const T=runTests(),ok=T.filter(t=>t.ok).length;return '<p><b>'+ok+' von '+T.length+'</b> Lösungen stimmen. Grundlage: die Lösungsblätter zu Kapitel 2; für Kapitel 1 und den Zahlenstrahl gibt es kein Lösungsblatt, dort zählt die eigene Rechnung.</p><table class="stack"><thead><tr><th>Nr.</th><th>Erwartet</th><th>Rechenmodul</th><th>Quelle</th></tr></thead><tbody>'+T.map(t=>'<tr><td>'+esc(CM[t.id].n+' '+CM[t.id].s)+'</td><td>'+esc(t.exp.join(' | '))+'</td><td>'+(t.ok?'✓ ':'✗ ')+esc(t.got.map(x=>typeof x=='number'?dnum(x):x).join(' | '))+'</td><td>'+esc(t.src)+'</td></tr>').join('')+'</tbody></table>'}
+
+/* --- Ereignisse --- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.closest('#tabs')){view(b.dataset.v);return}
+ if(b.dataset.run){start(b.dataset.run,b.dataset.a);return}
+ if(b.dataset.v2){view(b.dataset.v2);return}
+ if(b.dataset.rate){const id=b.dataset.rate,k=+b.dataset.k;S.rate[id]=S.rate[id]===k?undefined:k;save();rCheck();return}
+ if(b.id=='go'){go();return}
+ if(b.id=='quit'){end();return}
+ if(b.id=='again'){start(RUN.kind,RUN.a);return}
+ if(b.id=='cp'){copy(RUN.title+'\n'+RUN.txt,b);return}
+ if(b.id=='ecp'){copy(S.err.map(x=>x.d+' · '+(CM[x.c]?CM[x.c].n+' '+CM[x.c].s:x.c)+' · '+x.q+' · Eingabe: '+x.g+' · richtig: '+x.a).join('\n'),b);return}
+ if(b.id=='ewipe'){if(!wipe){wipe=true;rFehler();return}wipe=false;S={rate:{},hist:{},err:[]};save();rFehler();return}
+ const g=b.closest('.pk');if(g&&RUN&&g.closest('#run')){const t=RUN.list[RUN.i];if(t.st=='done'||t.st=='fixed')return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x==b)));if(t.st=='fix'){b.classList.remove('x');refix()}}});
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.classList.contains('sl')&&RUN&&el.closest('#run')){const t=RUN.list[RUN.i];if(t.live&&$('#pic'))$('#pic').innerHTML=t.live(t.s.map((s,k)=>{const x=$('#run .sl[data-i="'+k+'"]');return x?parse(x.value):NaN}));refix();return}
+ if(['ca','cb','cc'].includes(el.id))calcC();if(el.id=='ev')calcE();if(el.id=='rv')calcR()});
+document.addEventListener('change',e=>{const id=e.target.id;if(id=='cop')calcC();if(id=='eu')calcE();if(id=='rs')calcR()});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&RUN&&e.target.closest&&e.target.closest('#run')&&e.target.classList.contains('sl')){e.preventDefault();const t=RUN.list[RUN.i];if(t.st=='open'||t.st=='done'||t.st=='fixed')go()}});
+/* ===== Spiele ===== */
+const SP=$('#sp');let G=null;
+const dg=(n,k)=>Math.floor(n/10**k)%10,ln=n=>String(n).length;
+const GAMES=[['det','Rechen-Detektiv','In einer schriftlichen Rechnung steckt genau ein Fehler. Tippe auf die falsche Ziffer.'],['lager','Einheiten-Lager','Sortiere Dinge in die richtige Kiste: mg, g, kg, t oder s, min, h, d.'],['frosch','Frosch auf dem Zahlenstrahl','Wo landet der Frosch, wo ist er gestartet, wie weit ist er gesprungen?'],['route','Fernfahrer-Route','Schätze die Strecke mit dem Überschlag und sieh, wie nah du am genauen Wert bist.'],['escape','Escape-Room','Vier Schlösser, vier Aufgaben. Jede Lösung verrät eine Ziffer des Codes.'],['duell','Duell zu zweit','Beide rechnen dieselbe Aufgabe, das Handy wird weitergereicht.']];
+const GI={det:'<circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="4"/><path d="M28 28l12 12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',lager:'<path d="M6 18l18-8 18 8v20l-18 8-18-8z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M6 18l18 8 18-8M24 26v20" fill="none" stroke="currentColor" stroke-width="3"/>',frosch:'<ellipse cx="24" cy="30" rx="16" ry="11" fill="currentColor"/><circle cx="16" cy="17" r="6" fill="currentColor"/><circle cx="32" cy="17" r="6" fill="currentColor"/><circle cx="16" cy="16" r="2.5" fill="var(--pa)"/><circle cx="32" cy="16" r="2.5" fill="var(--pa)"/>',route:'<path d="M6 40C14 10 34 38 42 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="6" cy="40" r="4" fill="var(--rd)"/><circle cx="42" cy="8" r="4" fill="var(--rd)"/>',escape:'<rect x="9" y="21" width="30" height="22" rx="4" fill="currentColor"/><path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="31" r="3" fill="var(--pa)"/>',duell:'<circle cx="15" cy="15" r="7" fill="currentColor"/><circle cx="33" cy="15" r="7" fill="currentColor"/><path d="M3 42c0-9 6-14 12-14s12 5 12 14M21 42c0-9 6-14 12-14s12 5 12 14" fill="currentColor"/>'};
+const gic=id=>'<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">'+GI[id]+'</svg>';
+const gh=t=>'<div class="gh"><button class="lnk" data-g="menu">← Alle Spiele</button><h2>'+esc(t)+'</h2></div>';
+function rSpiele(){G=null;SP.innerHTML='<p class="muted">Ohne Punkte: Es geht ums Knobeln. Jedes Spiel nutzt dasselbe Rechenmodul wie die Aufgaben.</p><div class="gm">'+GAMES.map(([id,t,d])=>'<button class="gcard" data-g="start" data-id="'+id+'">'+gic(id)+'<b>'+t+'</b><span>'+d+'</span></button>').join('')+'</div>'}
+const ex=h=>'<details class="ex"><summary>Rechenweg</summary>'+h+'</details>';
+
+/* 1 Detektiv */
+function oneOff(c,pref){const L=ln(c),cand=[];for(let k=0;k<L;k++){const d=dg(c,k);if(d<9)cand.push({w:c+10**k,k});if(d>0&&!(k==L-1&&d==1))cand.push({w:c-10**k,k})}const p=cand.filter(pref||(()=>false));return PK(p.length?p:cand)}
+function detNew(){const k=PK(['add','sub','mul','div']);let lines,col,eh,c,o,why,task;
+ if(k=='add'){const ns=gAdd().n;c=ns.reduce((a,b)=>a+b,0);const cc=[];let cr=0;for(let i=0;i<ln(c);i++){const s=ns.reduce((a,n)=>a+dg(n,i),0)+cr;cr=Math.floor(s/10);if(cr)cc.push(i)}
+  o=oneOff(c,x=>x.w<c&&cc.includes(x.k-1));why=o.w<c&&cc.includes(o.k-1)?'In der '+ST[o.k-1]+'spalte entsteht ein Übertrag. Der wurde vergessen, deshalb ist die '+ST[o.k]+'ziffer zu klein.':'In der '+ST[o.k]+'spalte wurde falsch zusammengezählt.';
+  const W=Math.max(ln(c),ln(o.w),...ns.map(ln))+1;lines=ns.map((n,j)=>({p:j?[['+',0],[n,W-1]]:[[n,W-1]]}));lines.push({p:[[o.w,W-1]],k:'u r',tap:1});col=W-1-o.k;eh=addEx(ns);task='Schriftliche Addition'}
+ else if(k=='sub'){const g=gSub(),m=g.m,ss=g.s;c=m-ss.reduce((a,b)=>a+b,0);const cc=[];let kk=0;for(let i=0;i<ln(m);i++){const s=ss.reduce((a,n)=>a+(ln(n)>i?dg(n,i):0),0)+kk,md=dg(m,i),r=((md-s)%10+10)%10;kk=(s+r-md)/10;if(kk)cc.push(i)}
+  o=oneOff(c,x=>x.w>c&&cc.includes(x.k-1));why=o.w>c&&cc.includes(o.k-1)?'In der '+ST[o.k-1]+'spalte gibt es einen Übertrag. Der wurde in der '+ST[o.k]+'spalte nicht mitgezählt, deshalb ist die Ziffer zu groß.':'In der '+ST[o.k]+'spalte wurde falsch ergänzt.';
+  const W=ln(m)+1;lines=[{p:[[m,W-1]]},...ss.map(n=>({p:[[MI,0],[n,W-1]]})),{p:[[o.w,W-1]],k:'u r',tap:1}];col=W-1-o.k;eh=subEx(m,ss);task='Schriftliche Subtraktion'}
+ else if(k=='mul'){const a=R(101,999),b=R(11,99),A=String(a),B=String(b),L=A.length,M=B.length;c=a*b;o=oneOff(c);
+  lines=[{p:[[A+'·'+B,L+M]]}];for(let i=0;i<M;i++)lines.push({p:[[a*+B[i],L+1+i]],k:i?'':'u'});lines.push({p:[[o.w,L+M]],k:'u r',tap:1});col=L+M-o.k;
+  why='Die Teilprodukte stimmen, aber beim Addieren ist die '+ST[o.k]+'ziffer falsch geworden.';eh=mulEx(a,b);task='Schriftliche Multiplikation'}
+ else{let a,b;if(Math.random()<.5){b=R(3,9);c=R(Math.ceil(1000/b),Math.floor(9999/b))}else{b=R(12,39);c=R(Math.ceil(1000/b),Math.floor(9999/b))}a=b*c;o=oneOff(c);
+  const h=a+':'+b+'='+o.w;lines=[{p:[[h,h.length]],tap:1}];col=1+h.length-1-o.k;why='Probe: '+fmt(o.w)+' · '+b+' = '+fmt(o.w*b)+', nicht '+fmt(a)+'. Richtig ist '+fmt(c)+'.';eh=divEx(a,b);task='Schriftliche Division'}
+ G={g:'det',col,eh,why,right:dg(c,o.k),tries:0,done:false};
+ SP.innerHTML=gh('Rechen-Detektiv')+'<div class="card paper"><p class="k">'+task+'</p><p>Genau eine Ziffer im Ergebnis ist falsch. '+(k=='div'?'Rechne nach und tippe':'Tippe')+' auf die falsche Ziffer.</p>'+grid(lines)+'<div id="gfb" aria-live="polite"></div><div class="act"><button class="b" data-g="det" hidden id="gnext">Nächster Fall</button></div></div>'}
+function detTap(b){if(G.done)return;const c=+b.dataset.c;
+ if(c==G.col){b.classList.add('hit');G.done=true;$('#gfb').innerHTML='<p class="msg ok">Gefunden! Hier müsste '+G.right+' stehen.</p><p>'+esc(G.why)+'</p>'+ex(G.eh);$('#gnext').hidden=false;return}
+ G.tries++;b.classList.add('wr');
+ if(G.tries<2){$('#gfb').innerHTML='<p class="msg hint">Diese Ziffer stimmt. Rechne die Spalten von rechts noch einmal nach.</p>';return}
+ G.done=true;const t=SP.querySelector('.tc[data-c="'+G.col+'"]');if(t)t.classList.add('hit');$('#gfb').innerHTML='<p class="msg no">Der Fehler steckt in der gelb markierten Ziffer. Hier müsste '+G.right+' stehen.</p><p>'+esc(G.why)+'</p>'+ex(G.eh);$('#gnext').hidden=false}
+
+/* 2 Lager */
+const UN={mg:'Milligramm',g:'Gramm',kg:'Kilogramm',t:'Tonnen',s:'Sekunden',min:'Minuten',h:'Stunden',d:'Tage'};
+function lagerNew(f){const L=f=='z'?OZ:OG;G={g:'lager',f,q:SH(L.map((_,i)=>i)).slice(0,10),miss:[],fb:''};lagerR()}
+function lagerR(){const L=G.f=='z'?OZ:OG,U=G.f=='z'?UZ:UG,sw='<div class="row"><button class="b ghost" data-g="lager" data-f="g">Gewichte sortieren</button><button class="b ghost" data-g="lager" data-f="z">Zeiten sortieren</button></div>';
+ if(!G.q.length){const m=[...new Set(G.miss)];SP.innerHTML=gh('Einheiten-Lager')+'<div class="card paper"><h2>Das Lager ist aufgeräumt.</h2>'+(m.length?'<p>Diese Dinge waren knifflig:</p>'+li(m.map(i=>esc(L[i][0])+' → '+L[i][1]+' ('+UN[L[i][1]]+')')):'<p>Alles beim ersten Mal richtig einsortiert.</p>')+G.fb+sw+'</div>';return}
+ const [n]=L[G.q[0]];SP.innerHTML=gh('Einheiten-Lager')+'<div class="card paper"><p class="k">Noch '+G.q.length+' Dinge im Lager</p><div class="crate hand">'+(G.f=='z'?'Man misst ':'Man wiegt ')+esc(n)+' in …</div><div class="boxes">'+U.map(x=>'<button class="box" data-g="box" data-u="'+x+'"><b>'+x+'</b><small>'+UN[x]+'</small></button>').join('')+'</div><div id="gfb" aria-live="polite">'+G.fb+'</div></div>'+sw}
+function lagerBox(u){const L=G.f=='z'?OZ:OG,id=G.q[0],[n,r]=L[id];G.q.shift();
+ if(u==r)G.fb='<p class="msg ok">Richtig: '+esc(n)+' → '+r+'</p>';
+ else{G.fb='<p class="msg no">'+esc(n)+' gehört in die Kiste '+r+' ('+UN[r]+'). Es kommt gleich noch einmal.</p>';if(!G.miss.includes(id))G.q.push(id);G.miss.push(id)}lagerR()}
+
+/* 3 Frosch */
+const frog=(v,id,op)=>{const X=22+v*12;return '<g id="'+id+'" style="transform:translateX('+X+'px);transition:transform .9s cubic-bezier(.3,1.4,.5,1)" opacity="'+(op||1)+'"><g transform="translate(0,64)"><ellipse cx="-9" cy="9" rx="6" ry="3" fill="#2d8a46"/><ellipse cx="9" cy="9" rx="6" ry="3" fill="#2d8a46"/><ellipse cx="0" cy="2" rx="12" ry="9" fill="#3fae5a"/><circle cx="-6" cy="-7" r="4.5" fill="#3fae5a"/><circle cx="6" cy="-7" r="4.5" fill="#3fae5a"/><circle cx="-6" cy="-7.5" r="2.2" fill="#fff"/><circle cx="6" cy="-7.5" r="2.2" fill="#fff"/><circle cx="-6" cy="-7.5" r="1.1" fill="#1b2240"/><circle cx="6" cy="-7.5" r="1.1" fill="#1b2240"/><path d="M-5 4q5 4 10 0" stroke="#1b2240" stroke-width="1.4" fill="none"/></g></g>'};
+const fsvg=(arc,parts)=>nlSvg(60,arc?[{f:G.s,t:G.e,k:1}]:[]).replace('</svg>',parts+'</svg>');
+const fscroll=(v,sm)=>{const p=$('#fpic');if(p)p.scrollTo({left:Math.max(0,22+v*12-p.clientWidth/2),behavior:sm?'smooth':'auto'})};
+function frogNew(){let s,j,dir;do{s=R(2,58);dir=PK([1,-1]);j=R(4,25)}while(s+dir*j<0||s+dir*j>60);G={g:'frosch',t:PK(['vor','rueck','weite']),s,j,dir,e:s+dir*j,done:false};
+ const D=G.dir>0?'rechts':'links',T={vor:'Der Frosch sitzt auf <b>'+s+'</b>. Er springt <b>'+j+'</b> nach '+D+'. Wo landet er?<div class="eq">Er landet auf <input class="sl" id="f1" inputmode="numeric" aria-label="Landepunkt"></div>',
+  rueck:'Der Frosch ist <b>'+j+'</b> nach '+D+' gesprungen und sitzt jetzt auf <b>'+G.e+'</b>. Wo ist er losgesprungen? Der Frosch zeigt, wo er jetzt sitzt.<div class="eq">Start bei <input class="sl" id="f1" inputmode="numeric" aria-label="Startpunkt"></div>',
+  weite:'Der Frosch springt von <b>'+s+'</b> nach <b>'+G.e+'</b>. Wie weit springt er, und in welche Richtung?<div class="eq"><input class="sl" id="f1" inputmode="numeric" aria-label="Sprungweite"> nach <span class="pk gp"><button type="button" data-d="1" aria-pressed="false">rechts</button><button type="button" data-d="-1" aria-pressed="false">links</button></span></div>'}[G.t];
+ SP.innerHTML=gh('Frosch auf dem Zahlenstrahl')+'<div class="card paper"><div class="pic scroll" id="fpic">'+fsvg(false,frog(G.t=='rueck'?G.e:s,'fr'))+'</div><p class="muted" style="margin:0">Der Zahlenstrahl lässt sich zur Seite wischen.</p><div class="q">'+T+'</div><div id="gfb" aria-live="polite"></div><div class="act"><button class="b" data-g="fcheck" id="gnext">Prüfen</button></div></div>';fscroll(G.t=='rueck'?G.e:s)}
+function frogCheck(){if(G.done){frogNew();return}const v=parse($('#f1').value),pd=SP.querySelector('.gp [aria-pressed=true]'),d=pd?+pd.dataset.d:null;
+ if(isNaN(v)||(G.t=='weite'&&d===null)){$('#gfb').innerHTML='<p class="msg hint">Bitte alles ausfüllen.</p>';return}
+ const D=G.dir>0?'+':MI,ok=G.t=='vor'?v==G.e:G.t=='rueck'?v==G.s:(v==G.j&&d==G.dir);
+ const why={vor:G.s+' '+D+' '+G.j+' = '+G.e,rueck:'Umkehraufgabe: '+G.e+' '+(G.dir>0?MI:'+')+' '+G.j+' = '+G.s,weite:(G.dir>0?G.e+' '+MI+' '+G.s:G.s+' '+MI+' '+G.e)+' = '+G.j+', nach '+(G.dir>0?'rechts':'links')}[G.t];
+ if(!ok){$('#gfb').innerHTML='<p class="msg no">Noch nicht. Richtig ist: '+esc(why)+'. Trag es ein und prüfe noch einmal.</p>';return}
+ G.done=true;$('#gnext').textContent='Nächster Sprung';$('#gfb').innerHTML='<p class="msg ok">Richtig: '+esc(why)+'</p>';
+ fscroll((G.s+G.e)/2,true);if(G.t=='rueck'){$('#fpic').innerHTML=fsvg(true,frog(G.s,'gh','.35')+frog(G.e,'fr'))}else{$('#fpic').innerHTML=fsvg(true,frog(G.s,'fr'));requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$('#fr');if(f)f.style.transform='translateX('+(22+G.e*12)+'px)'}))}}
+
+/* 4 Route */
+const TOWNS=['Hafenstadt','Bergdorf','Mühlheim','Waldau','Sonnenfeld','Kieselbach','Steinbrück','Rosenhain','Lindental','Felsheim'];
+function routeNew(){G={g:'route',t:SH(TOWNS).slice(0,4),n:SH([R(1001,2999),R(301,999),R(1001,2999)]),y:[R(36,80),R(150,186),R(36,80),R(150,186)],done:false};
+ const X=[40,140,240,322],P=X.map((x,i)=>[x,G.y[i]]);let s='<svg viewBox="0 0 360 230" width="100%" role="img" aria-label="Karte der Tour"><path d="M'+P.map(p=>p.join(' ')).join('L')+'" fill="none" stroke="var(--mu)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M'+P.map(p=>p.join(' ')).join('L')+'" fill="none" stroke="var(--pa)" stroke-width="2" stroke-dasharray="7 7"/>';
+ for(let i=0;i<3;i++){const mx=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;s+='<rect x="'+(mx-34)+'" y="'+(my-13)+'" width="68" height="24" rx="6" fill="var(--ye)"/><text x="'+mx+'" y="'+(my+5)+'" text-anchor="middle" font-size="15" font-family="Patrick Hand,cursive" fill="#1b2240">'+fmt(G.n[i])+' km</text>'}
+ P.forEach((p,i)=>{s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="8" fill="var(--rd)" stroke="var(--pa)" stroke-width="3"/><text x="'+p[0]+'" y="'+(p[1]<120?p[1]-16:p[1]+28)+'" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">'+esc(G.t[i])+'</text>'});s+='</svg>';
+ SP.innerHTML=gh('Fernfahrer-Route')+'<div class="card paper"><p class="k">Ausgedachte Tour</p><p>Die Fahrerin fährt von '+esc(G.t[0])+' nach '+esc(G.t[3])+'. Wie weit ist das ungefähr? Runde jede Etappe auf Hunderter und rechne im Kopf.</p>'+s+'<div class="eq">Überschlag: <input class="sl w7" id="r1" inputmode="numeric" aria-label="Überschlag"> km</div><div id="gfb" aria-live="polite"></div><div class="act"><button class="b" data-g="rcheck" id="gnext">Prüfen</button></div></div>'}
+function routeCheck(){if(G.done){routeNew();return}const v=parse($('#r1').value);if(isNaN(v)){$('#gfb').innerHTML='<p class="msg hint">Bitte eine Zahl eintragen.</p>';return}
+ const rr=G.n.map(n=>r10(n,100)),rs=rr.reduce((a,b)=>a+b,0),ex=G.n.reduce((a,b)=>a+b,0),mx=Math.max(v,ex)*1.05;G.done=true;$('#gnext').textContent='Nächste Tour';
+ $('#gfb').innerHTML=(v==rs?'<p class="msg ok">Genau so wird überschlagen.</p>':'<p class="msg no">Mit auf Hunderter gerundeten Etappen kommt '+fmt(rs)+' km heraus.</p>')+li(G.n.map((n,i)=>fmt(n)+' km ≈ '+fmt(rr[i])+' km').concat([rr.map(fmt).join(' + ')+' = '+fmt(rs)+' km']))+
+ '<div class="cmp"><span>Deine Schätzung</span><i style="width:'+(100*v/mx)+'%;background:var(--bl)"></i><b>'+fmt(v)+'</b><span>Genaue Strecke</span><i style="width:'+(100*ex/mx)+'%;background:var(--gn)"></i><b>'+fmt(ex)+'</b></div><p>Abstand zur genauen Strecke: <b>'+fmt(Math.abs(v-ex))+' km</b>. Genau gerechnet: '+G.n.map(fmt).join(' + ')+' = '+fmt(ex)+' km.</p>'}
+
+/* 5 Escape */
+const ONE=['a3','a4','a6','a7','m3','m4','m7'];
+const lockI=o=>'<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="9" y="21" width="30" height="22" rx="4" fill="'+(o?'var(--gn)':'var(--rd)')+'"/><path d="'+(o?'M15 21v-8a9 9 0 0 1 17-4':'M15 21v-6a9 9 0 0 1 18 0v6')+'" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
+function escNew(){G={g:'escape',L:SH(ONE).slice(0,4).map(id=>({t:mkU(id),open:false,tries:0}))};
+ SP.innerHTML=gh('Escape-Room')+'<p>Ihr seid im Mathe-Raum eingeschlossen. Jedes Schloss öffnet sich mit dem richtigen Ergebnis. Die <b>letzte Ziffer</b> jedes Ergebnisses ist eine Ziffer des Türcodes.</p><div class="locks">'+G.L.map((l,i)=>'<div class="card paper lock" id="lk'+i+'"><div class="lh">'+lockI(false)+'<b>Schloss '+(i+1)+'</b></div><div class="q">'+l.t.q.replace('§','<input class="sl'+wcls(l.t.s[0])+'" data-l="'+i+'" inputmode="decimal" aria-label="Lösung Schloss '+(i+1)+'">')+'</div><div class="lf" aria-live="polite"></div><button class="b" data-g="lock" data-l="'+i+'">Öffnen</button></div>').join('')+'</div><div class="card paper" id="door" hidden></div>'}
+function escLock(i){const l=G.L[i],c=$('#lk'+i),v=parse(c.querySelector('.sl').value),f=c.querySelector('.lf');if(l.open)return;
+ if(isNaN(v)){f.innerHTML='<p class="msg hint">Bitte eine Zahl eintragen.</p>';return}
+ if(Math.abs(v-l.t.s[0].a)<1e-9){l.open=true;c.querySelector('.lh').innerHTML=lockI(true)+'<b>Schloss '+(i+1)+' ist offen</b>';c.querySelector('button').remove();c.querySelector('.sl').readOnly=true;f.innerHTML='<p class="msg ok">Code-Ziffer: <span class="hand big">'+(Math.round(l.t.s[0].a)%10)+'</span></p>';
+  if(G.L.every(x=>x.open)){const d=$('#door');d.hidden=false;d.innerHTML='<h2>Alle Schlösser sind offen.</h2><p>Tippe den Code ein: die Ziffern von Schloss 1 bis 4.</p><div class="eq"><input class="sl w7" id="code" inputmode="numeric" maxlength="4" aria-label="Türcode"><button class="b" data-g="door">Tür öffnen</button></div><div id="dfb" aria-live="polite"></div>';d.scrollIntoView({behavior:'smooth'})}return}
+ l.tries++;c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');f.innerHTML='<p class="msg no">Diese Zahl öffnet das Schloss nicht.</p>'+(l.tries>=2?ex(l.t.ex):'')}
+function escDoor(){const v=($('#code').value||'').replace(/\D/g,''),code=G.L.map(l=>Math.round(l.t.s[0].a)%10).join('');
+ if(v==code){$('#dfb').innerHTML='<p class="msg ok">Die Tür ist offen. Raus seid ihr!</p><button class="b" data-g="escape">Neuer Raum</button>';return}
+ const w=[0,1,2,3].filter(i=>v[i]!==code[i]).map(i=>i+1);$('#dfb').innerHTML='<p class="msg no">'+(v.length<4?'Der Code hat vier Ziffern.':'Ziffer '+w.join(' und ')+' stimmt nicht. Schau bei Schloss '+w.join(' und ')+' nach.')+'</p>'}
+
+/* 6 Duell */
+function duellSetup(){const n=S.duell||['Spieler 1','Spieler 2'];G={g:'duell',ph:'setup'};
+ SP.innerHTML=gh('Duell zu zweit')+'<div class="card paper"><p>Beide rechnen dieselbe Aufgabe nacheinander, das Handy wird weitergereicht. Wer richtig und schneller ist, erklärt dem anderen den Rechenweg.</p><div class="two"><label class="f">Erste Person<input id="dn0" value="'+esc(n[0])+'"></label><label class="f">Zweite Person<input id="dn1" value="'+esc(n[1])+'"></label></div><div class="act"><button class="b" data-g="dgo">Los geht’s</button></div></div>'}
+function duellRound(first){G.t=mkU(PK(ONE));G.a=[null,null];G.tm=[0,0];G.ord=[first,1-first];G.step=0;G.first=first;duellTurn()}
+function duellTurn(){const p=G.ord[G.step];G.t0=Date.now();
+ SP.innerHTML=gh('Duell zu zweit')+'<div class="card paper"><p class="k">'+esc(G.n[p])+' ist dran</p><div class="q">'+G.t.q.replace('§','<input class="sl'+wcls(G.t.s[0])+'" id="da" inputmode="decimal" aria-label="Antwort">')+'</div><div id="gfb"></div><div class="act"><button class="b" data-g="dfin">Fertig</button></div></div>'}
+function duellFin(){const v=parse($('#da').value);if(isNaN(v)){$('#gfb').innerHTML='<p class="msg hint">Bitte eine Zahl eintragen.</p>';return}const p=G.ord[G.step];G.a[p]=v;G.tm[p]=(Date.now()-G.t0)/1000;
+ if(G.step==0){G.step=1;const q=G.ord[1];SP.innerHTML=gh('Duell zu zweit')+'<div class="card paper hand-over"><h2>Gib das Handy an '+esc(G.n[q])+'.</h2><p>Die Aufgabe bleibt verdeckt, bis '+esc(G.n[q])+' bereit ist. Nicht spicken!</p><button class="b" data-g="dready">Ich bin '+esc(G.n[q])+', los</button></div>';return}
+ const ok=G.a.map(x=>Math.abs(x-G.t.s[0].a)<1e-9),sec=x=>String(x.toFixed(1)).replace('.',',')+' s';let who;
+ if(ok[0]&&ok[1]){const f=G.tm[0]<=G.tm[1]?0:1;who='Beide richtig. '+G.n[f]+' war schneller und erklärt den Rechenweg.'}else if(ok[0]||ok[1]){const f=ok[0]?0:1;who=G.n[f]+' hat richtig gerechnet und erklärt den Rechenweg.'}else who='Diesmal hat keiner richtig gerechnet. Geht den Rechenweg gemeinsam durch.';
+ SP.innerHTML=gh('Duell zu zweit')+'<div class="card paper"><p class="k">Auflösung</p><div class="q">'+G.t.q.replace('§','<b class="hand big">'+esc(disp(G.t.s[0]))+'</b>')+'</div><table><thead><tr><th>Wer</th><th>Antwort</th><th>Zeit</th></tr></thead><tbody>'+[0,1].map(p=>'<tr><td>'+esc(G.n[p])+'</td><td>'+(ok[p]?'<b style="color:var(--gn)">✓</b> ':'<b style="color:var(--rd)">✗</b> ')+esc(dnum(G.a[p]))+'</td><td>'+sec(G.tm[p])+'</td></tr>').join('')+'</tbody></table><p class="msg hint" style="margin-top:12px">'+esc(who)+'</p><details class="ex" open><summary>Rechenweg</summary>'+G.t.ex+'</details><div class="act"><button class="b" data-g="dnext">Nächste Aufgabe</button></div></div>'}
+
+SP.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;
+ if(b.classList.contains('tc')&&G&&G.g=='det'){detTap(b);return}
+ if(b.closest('.gp')){b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x==b)));return}
+ if(g=='menu')rSpiele();
+ else if(g=='start'){const id=b.dataset.id;({det:detNew,lager:()=>lagerNew('g'),frosch:frogNew,route:routeNew,escape:escNew,duell:duellSetup}[id])()}
+ else if(g=='det')detNew();else if(g=='lager')lagerNew(b.dataset.f);else if(g=='box')lagerBox(b.dataset.u);
+ else if(g=='fcheck')frogCheck();else if(g=='rcheck')routeCheck();
+ else if(g=='escape')escNew();else if(g=='lock')escLock(+b.dataset.l);else if(g=='door')escDoor();
+ else if(g=='dgo'){G.n=[$('#dn0').value.trim()||'Spieler 1',$('#dn1').value.trim()||'Spieler 2'];S.duell=G.n;save();duellRound(0)}
+ else if(g=='dfin')duellFin();else if(g=='dready')duellTurn();else if(g=='dnext')duellRound(1-G.first)});
+SP.addEventListener('keydown',e=>{if(e.key!='Enter'||!e.target.classList.contains('sl'))return;e.preventDefault();const L=e.target.dataset.l;
+ if(L!==undefined)escLock(+L);else if(e.target.id=='f1')frogCheck();else if(e.target.id=='r1')routeCheck();else if(e.target.id=='da')duellFin();else if(e.target.id=='code')escDoor()});
+
+view('heute');
+}
+}
+</script>
+</body>
+</html>

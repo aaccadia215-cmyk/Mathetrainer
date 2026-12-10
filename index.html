@@ -182,6 +182,13 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln);vertical
 <div class="two"><label class="f">Zahl<input id="rv" class="hand" inputmode="numeric" value="1526"></label><label class="f">Runden auf<select id="rs"><option value="10">Zehner</option><option value="100" selected>Hunderter</option><option value="1000">Tausender</option><option value="10000">Zehntausender</option></select></label></div>
 <div id="rout"></div>
 </div>
+<div class="card paper">
+<p class="k">Terme</p>
+<h2>Term berechnen mit Rechenweg</h2>
+<p class="muted">Klammern ( ) und [ ], Malpunkt als · oder *, geteilt als : oder /.</p>
+<label class="f">Term<input id="tv" class="hand" value="740 − [120 − (67 − 47)]" autocapitalize="off" spellcheck="false"></label>
+<div id="tout2"></div>
+</div>
 <details class="card plain" id="tbox"><summary><b>Prüfung des Rechenmoduls gegen die Lösungsblätter</b></summary><div id="tout" class="tst"></div></details>
 </section>
 
@@ -359,7 +366,97 @@ const gMul=()=>Math.random()<.6?{a:R(101,999),b:R(11,99)}:{a:R(1001,9999),b:R(10
 function bDiv(p){const q=Math.floor(p.a/p.b),r=p.a%p.b;return {q:'Berechne schriftlich. Bleibt kein Rest, schreibe 0 oder lass das Feld leer.'+chn(fmt(p.a)+' : '+p.b,[OP('=')+gp('§'),OP('')+gp('Rest','§')]),s:[N(q),N(r,{z:1})],ex:divEx(p.a,p.b)}}
 const gDiv=()=>{if(Math.random()<.4){const b=R(2,9);return {a:b*R(Math.ceil(1000/b),Math.floor(9999/b)),b}}const b=R(12,49),q=R(Math.ceil(1000/b),Math.floor(9000/b)),r=Math.random()<.4?R(1,b-1):0;return {a:b*q+r,b}};
 
-const CH=[{id:'k1',t:'Kapitel 1: Natürliche Zahlen und Größen – Gewichte und Zeiten',s:'Gewichte und Zeiten'},{id:'k2a',t:'Kapitel 2: Rechnen mit natürlichen Zahlen – Addieren und Subtrahieren',s:'Addieren und Subtrahieren'},{id:'k2m',t:'Kapitel 2: Rechnen mit natürlichen Zahlen – Multiplizieren und Dividieren',s:'Multiplizieren und Dividieren'}];
+/* --- Kapitel Terme --- */
+const PR={'+':1,[MI]:1,'·':2,':':2};
+const ev=n=>n.op?calc(n.op,ev(n.l),ev(n.r)):n.v;
+function chk(n){if(!n.op)return '';const a=chk(n.l)||chk(n.r);if(a)return a;const l=ev(n.l),r=ev(n.r);if(n.op==MI&&l<r)return 'neg';if(n.op==':'&&(r===0||l%r))return 'rest';return ''}
+const okT=(n,cap)=>!chk(n)&&(function c(x){return !x.op||(ev(x)<=(cap||5000)&&c(x.l)&&c(x.r))})(n);
+function parseTerm(str){const s=String(str).replace(/\s+/g,'').replace(/[*×x⋅•]/g,'·').replace(/[\/÷]/g,':').replace(/[-–]/g,MI).replace(/\{/g,'(').replace(/\}/g,')');let i=0;
+ const pk=()=>s[i];
+ function E(){let n=T();while(pk()=='+'||pk()==MI){const op=s[i++];n={op,l:n,r:T()}}return n}
+ function T(){let n=F();while(pk()=='·'||pk()==':'){const op=s[i++];n={op,l:n,r:F()}}return n}
+ function F(){const c=pk();if(c=='('||c=='['){i++;const n=E();const cl=s[i++];if(cl!==(c=='('?')':']'))throw 'Eine Klammer passt nicht zusammen.';if(n.op)n.par=1;return n}
+  const m=/^\d+/.exec(s.slice(i));if(!m)throw (i>=s.length?'Der Term hört zu früh auf.':'Unerwartetes Zeichen „'+s[i]+'“.');i+=m[0].length;return {v:+m[0]}}
+ if(!s)throw 'Bitte einen Term eingeben.';const n=E();if(i<s.length)throw 'Unerwartetes Zeichen „'+s[i]+'“.';return n}
+const inner=n=>n.op&&((n.l.op&&(n.l.par||inner(n.l)))||(n.r.op&&(n.r.par||inner(n.r))));
+function pt(n){if(!n.op)return fmt(n.v);const w=c=>{const s=pt(c);return c.op&&c.par?(inner(c)?'['+s+']':'('+s+')'):s};return w(n.l)+' '+n.op+' '+w(n.r)}
+function setPar(n){if(!n.op)return n;[['l',0],['r',1]].forEach(([k,right])=>{const c=n[k];if(c.op)c.par=(PR[c.op]<PR[n.op]||(right&&PR[c.op]==PR[n.op]))?1:0;setPar(c)});return n}
+function red(n){if(!n.op)return n;if(!n.l.op&&!n.r.op)return {v:calc(n.op,n.l.v,n.r.v)};return {op:n.op,l:red(n.l),r:red(n.r),par:n.par}}
+function steps(n){const L=[];while(n.op){n=red(n);L.push(pt(n))}return L}
+const stepH=n=>'<div class="chn"><div class="c0">'+pt(n)+'</div>'+steps(n).map(l=>'<div class="crow">'+OP('=')+' '+l+'</div>').join('')+'</div><p class="muted">Reihenfolge: Klammern zuerst (innen vor außen), dann Punkt vor Strich, sonst von links nach rechts.</p>';
+const clone=n=>n.op?{op:n.op,l:clone(n.l),r:clone(n.r),par:n.par}:{v:n.v};
+/* Zufallsterme */
+function G(sh,ops,need){let n;
+ if(sh==='n'){if(need.mult)n={v:need.mult*R(2,need.mult>12?6:12)};else if(need.min!==undefined)n={v:need.min+R(1,80)};else if(need.small)n={v:R(2,12)};else if(need.mid)n={v:R(2,25)};else n={v:R(2,99)};return n}
+ const op=PK(ops),r=G(sh[1],ops,op==':'||op=='·'?{small:1}:{});if(!r)return null;const rv=ev(r);if((op==':'||op=='·')&&(rv<2||rv>15))return null;
+ const l=G(sh[0],ops,op==':'?{mult:rv}:op==MI?{min:rv}:op=='·'?{mid:1}:{});if(!l)return null;n={op,l,r};
+ if(!okT(n,2000))return null;const v=ev(n);if(need.small&&(v<2||v>15))return null;if(need.mult&&v%need.mult)return null;if(need.min!==undefined&&v<need.min)return null;return n}
+function GT(sh,ops){for(let k=0;k<3000;k++){const n=G(sh,ops,{});if(n)return n}return parseTerm('12+3·4')}
+function gFlat(cn){for(let k=0;k<5000;k++){const c=cn||R(3,5),nums=[],ops=[];for(let i=0;i<c-1;i++)ops.push(PK(['+',MI,'·',':','+',MI,'·']));
+  for(let i=0;i<c;i++)nums.push(R(2,99));for(let i=0;i<ops.length;i++){if(ops[i]=='·'||ops[i]==':'){nums[i+1]=R(2,12);if(ops[i]==':'&&(i==0||ops[i-1]=='+'||ops[i-1]==MI))nums[i]=nums[i+1]*R(2,12);if(ops[i]=='·'&&(i==0||ops[i-1]=='+'||ops[i-1]==MI)&&nums[i]>20)nums[i]=R(2,20)}}
+  if(!ops.some(o=>o=='·'||o==':')||!ops.some(o=>o=='+'||o==MI))continue;
+  const t=parseTerm(nums.map((x,i)=>x+(ops[i]||'')).join(''));if(okT(t,1500))return t}return parseTerm('8+72:8')}
+function allTrees(nums,ops,i,j){if(i==j)return [{v:nums[i]}];const out=[];for(let k=i;k<j;k++)for(const l of allTrees(nums,ops,i,k))for(const r of allTrees(nums,ops,k+1,j))out.push({op:ops[k],l:clone(l),r:clone(r)});return out}
+const flat=(n,a=[],o=[])=>{if(!n.op){a.push(n.v);return [a,o]}flat(n.l,a,o);o.push(n.op);flat(n.r,a,o);return [a,o]};
+function variants(base){const [nums,ops]=flat(base),std=pt(setPar(clone(base))),seen=new Set(),out=[];
+ for(const t of allTrees(nums,ops,0,nums.length-1)){setPar(t);const s=pt(t);if(seen.has(s)||!okT(t,1000)||(s.match(/[(\[]/g)||[]).length>2)continue;seen.add(s);out.push({t,s,v:ev(t),std:s==std})}return out}
+/* T1 Wortform */
+const WF=[
+ [p=>'Addiere zu '+p[0]+' die Differenz der Zahlen '+p[1]+' und '+p[2]+'.','A+(B−C)',['A−(B−C)','A·(B−C)','A+(B+C)'],()=>{const B=R(20,99),C=R(2,B-1);return [R(10,200),B,C]}],
+ [p=>'Subtrahiere von '+p[0]+' die Summe der Zahlen '+p[1]+' und '+p[2]+'.','A−(B+C)',['A−B+C','A+(B+C)','A−(B−C)'],()=>{const B=R(5,60),C=R(5,60);return [B+C+R(0,150),B,C]}],
+ [p=>'Multipliziere die Summe der Zahlen '+p[0]+' und '+p[1]+' mit '+p[2]+'.','(A+B)·C',['A+B·C','A·B+C','(A+B):C'],()=>[R(2,40),R(2,40),R(2,9)]],
+ [p=>'Dividiere die Differenz der Zahlen '+p[0]+' und '+p[1]+' durch '+p[2]+'.','(A−B):C',['A−B:C','(A+B):C','C:(A−B)'],()=>{const C=R(2,9),B=R(2,60);return [B+C*R(2,20),B,C]}],
+ [p=>'Addiere zu '+p[2]+' das Produkt der Zahlen '+p[0]+' und '+p[1]+'.','C+A·B',['(C+A)·B','C·(A+B)','C−A·B'],()=>[R(2,12),R(2,12),R(5,100)]],
+ [p=>'Subtrahiere vom Produkt der Zahlen '+p[0]+' und '+p[1]+' die Zahl '+p[2]+'.','A·B−C',['A·(B−C)','C−A·B','A·B+C'],()=>{const A=R(3,12),B=R(3,12);return [A,B,R(1,A*B)]}],
+ [p=>'Subtrahiere von '+p[0]+' die Differenz der Zahlen '+p[1]+' und '+p[2]+'.','A−(B−C)',['A−B−C','A−(B+C)','A+(B−C)'],()=>{const B=R(20,99),C=R(1,B-1);return [B-C+R(0,150),B,C]}],
+ [p=>'Dividiere die Summe der Zahlen '+p[0]+' und '+p[1]+' durch die Differenz der Zahlen '+p[2]+' und '+p[3]+'.','(A+B):(C−D)',['A+B:C−D','(A+B):C−D','A+B:(C−D)'],()=>{const D=R(2,20),d=R(2,9),s=d*R(2,15),A=R(1,s-1);return [A,s-A,D+d,D]}]];
+const fillT=(t,p)=>t.replace(/[ABCD]/g,c=>p['ABCD'.indexOf(c)]);
+function bWF(p){const w=WF[p.k],t=parseTerm(fillT(w[1],p.p)),T=pt(t),opts=[...new Set([T,...w[2].map(x=>pt(parseTerm(fillT(x,p.p))))])];
+ return {q:esc(w[0](p.p))+' Welcher Term passt, und welchen Wert hat er?'+chn('',['<span class="lbl">Term:</span>§',gp('Wert:','§')]),s:[P(opts,T),N(ev(t))],ex:'<p>Der passende Term ist <b class="hand">'+T+'</b>. Die Klammer zeigt, was zuerst gerechnet wird.</p>'+stepH(t)}}
+const gWF=()=>{const k=R(0,WF.length-1);return {k,p:WF[k][3]()}};
+/* T2/T4 Rechnen */
+function bCalcT(p){const t=parseTerm(p.t);return {q:'Berechne. Klammern zuerst, dann Punkt vor Strich.'+chn(pt(t),[OP('=')+gp('§')]),s:[N(ev(t))],ex:stepH(t)}}
+const gPvS=()=>({t:pt(gFlat())});
+const NEST=[['n',['n',['n','n']]],[['n',['n','n']],'n'],['n',[['n','n'],'n']],[['n',['n','n']],['n','n']]];
+function gNest(){for(let k=0;k<50;k++){const sh=PK(NEST),t=GT(sh,['+',MI,MI,'·',':']);setPar(t);const mark=n=>{if(n.op){if(n!==t)n.par=1;mark(n.l);mark(n.r)}};mark(t);if(inner(t)&&ev(t)<=3000)return {t:pt(t)}}return {t:'740−[120−(67−47)]'}}
+/* T3 Klammer-Varianten */
+function bVar(p){const ts=p.terms.map(parseTerm);
+ return {q:'Gleiche Zahlen, andere Klammern: Berechne jeden Term.'+chn('',ts.map((t,i)=>'<span class="lbl">'+'abcd'[i]+')</span> '+pt(t)+' '+gp('=','§'))),s:ts.map(t=>N(ev(t))),ex:ts.map((t,i)=>'<p><b>'+'abcd'[i]+')</b></p>'+stepH(t)).join('')}}
+function gVar(){for(let k=0;k<200;k++){const b=gFlat(4),V=variants(b),std=V.find(v=>v.std);if(!std)continue;const oth=SH(V.filter(v=>!v.std)).slice(0,R(2,3));if(oth.length<2)continue;const pick=[std,...oth];if(new Set(pick.map(v=>v.v)).size<2)continue;return {terms:SH(pick).map(v=>v.s)}}return {terms:['712−(72−12)','712−(72+12)','712−72−12']}}
+/* T5 Klammern setzen */
+function bSet(p){const T=pt(parseTerm(p.ans));
+ return {q:'Wo müssen die Klammern stehen, damit das Ergebnis <b class="hand big">'+fmt(p.target)+'</b> herauskommt?'+chn(p.plain,['<span class="lbl">Ziel: '+fmt(p.target)+'. Welche Klammern passen?</span>','§']),s:[P(p.opts,T)],ex:'<p>Mit <b class="hand">'+T+'</b> kommt '+fmt(p.target)+' heraus:</p>'+stepH(parseTerm(p.ans))+'<p>Zum Vergleich die anderen Möglichkeiten:</p>'+li(p.opts.filter(o=>o!==T).map(o=>o+' = '+fmt(ev(parseTerm(o)))))}}
+function gSet(){for(let k=0;k<300;k++){const b=gFlat(4),V=variants(b);if(V.length<3)continue;const byV={};V.forEach(v=>{(byV[v.v]=byV[v.v]||[]).push(v)});const uniq=Object.values(byV).map(a=>a[0]);if(uniq.length<3)continue;
+  const ch=SH(uniq).slice(0,Math.min(4,uniq.length)),tg=PK(ch.filter(v=>!v.std).length?ch.filter(v=>!v.std):ch);const [nums,ops]=flat(b);
+  return {plain:nums.map((x,i)=>fmt(x)+(ops[i]?' '+ops[i]+' ':'')).join(''),target:tg.v,ans:tg.s,opts:ch.map(v=>v.s)}}return {plain:'12 + 3 · 4',target:60,ans:'(12+3)·4',opts:['12 + 3 · 4','(12 + 3) · 4']}}
+/* T6 Gliedern */
+const TYP={'+':'Summe',[MI]:'Differenz','·':'Produkt',':':'Quotient'};
+function bGl(p){const t=parseTerm(p.t),ty=TYP[t.op];
+ return {q:'Gliedere den Term: Welche Rechnung kommt ganz zum Schluss? Danach heißt der Term. Berechne dann seinen Wert.'+chn(pt(t),['<span class="lbl">Art des Terms:</span>','§',OP('=')+gp('§')]),s:[P(['Summe','Differenz','Produkt','Quotient'],ty,true),N(ev(t))],
+  ex:'<p>Zum Schluss wird '+({'+':'addiert','−':'subtrahiert','·':'multipliziert',':':'dividiert'}[t.op])+': <b class="hand">'+pt(t.l)+'</b> '+t.op+' <b class="hand">'+pt(t.r)+'</b>. Der ganze Term ist also eine <b>'+ty+'</b>.</p>'+stepH(t)}}
+function gGl(){const sh=PK([[['n','n'],['n','n']],['n',['n','n']],[['n','n'],'n'],[['n','n'],['n',['n','n']]]]),t=setPar(GT(sh,['+',MI,'·',':']));if(Math.random()<.3&&t.r.op&&!t.r.par)t.r.par=1;return {t:pt(t)}}
+/* T7 Gleichheitszeichen */
+function chainW(n){if(!n.op)return [];if(!n.l.op)return steps(n);const L=chainW(n.l),m={op:n.op,l:{v:ev(n.l)},r:n.r,par:n.par};return [...L.slice(0,-1),pt(m),...steps(m)]}
+function bEq(p){const t=parseTerm(p.t),v=ev(t),Ls=p.lines.map(parseTerm),bad=Ls.findIndex(x=>ev(x)!==v),a=bad<0?'Alles richtig':'Zeile '+(bad+1);
+ return {q:'Überprüfe, ob das Gleichheitszeichen richtig verwendet wird. Wenn nicht: Tippe die erste Zeile an, die nicht den gleichen Wert hat wie der Term.'+'<div class="chn"><div class="c0">'+pt(t)+'</div>'+Ls.map((l,i)=>'<div class="crow">'+OP('=')+' '+pt(l)+' <span class="lbl">Zeile '+(i+1)+'</span></div>').join('')+'</div>§',
+  s:[P(['Alles richtig',...Ls.map((_,i)=>'Zeile '+(i+1))],a,true)],
+  ex:'<p>Der Term hat den Wert '+fmt(v)+'. Jede Zeile hinter einem Gleichheitszeichen muss genau diesen Wert haben.</p>'+li(Ls.map((l,i)=>'Zeile '+(i+1)+': '+pt(l)+' hat den Wert '+fmt(ev(l))+(ev(l)===v?' ✓':' ✗ – das ist nicht gleich '+fmt(v))))+(bad<0?'':'<p>So wäre es richtig aufgeschrieben:</p>'+stepH(t))}}
+function gEq(){for(let k=0;k<200;k++){const t=Math.random()<.6?gFlat():setPar(GT(PK([[['n','n'],['n','n']],[['n',['n','n']],'n']]),['+',MI,'·',':']));const ok=steps(t),m=Math.random();let L=ok;
+  if(m<.4){}else if(m<.75){if(!t.l.op)continue;L=chainW(t)}else{const i=R(0,Math.max(0,ok.length-2));const base=i?parseTerm(ok[i-1]):clone(t);const nr=red(base);const leaves=[];(function f(x){if(!x.op)leaves.push(x);else{f(x.l);f(x.r)}})(nr);const lf=PK(leaves);lf.v=Math.max(0,lf.v+PK([-10,-2,-1,1,2,10]));if(!okT(nr,5000))continue;L=[...ok.slice(0,i),pt(nr),...steps(nr)]}
+  if(m>=.4&&L.every(l=>ev(parseTerm(l))===ev(t)))continue;if(L.length<2||L.length>6)continue;return {t:pt(t),lines:L}}return {t:'(43−17)+(88−12)',lines:['26+76','102']}}
+/* T8 Sachaufgaben */
+const SA=[
+ [p=>'Auf einem Ballen sind '+p[0]+' m Dekostoff. Es werden '+p[1]+' Stücke von je '+p[2]+' m und '+p[3]+' Stücke von je '+p[4]+' m abgeschnitten. Wie viel Stoff bleibt übrig?','A−(B·C+D·E)',['A−B·C+D·E','A−(B+D)·C','(A−B)·C−D·E'],'m',()=>{const b=R(2,6),c=R(2,5),d=R(2,6),e=R(2,5);return [b*c+d*e+R(1,20),b,c,d,e]}],
+ [p=>'Ein Auto darf mit '+p[0]+' kg beladen werden. Der Fahrer wiegt '+p[1]+' kg, die Koffer zusammen '+p[2]+' kg und das Kind '+p[3]+' kg. Wie viel darf noch eingeladen werden?','A−(B+C+D)',['A−B+C+D','A−(B+C)+D','B+C+D−A'],'kg',()=>{const b=R(55,95),c=R(15,60),d=R(20,45);return [b+c+d+R(30,200),b,c,d]}],
+ [p=>'Mia hat '+p[0]+' €. Sie kauft '+p[1]+' Hefte zu je '+p[2]+' € und ein Buch für '+p[3]+' €. Wie viel Geld bleibt übrig?','A−(B·C+D)',['A−B·C+D','A−B·(C+D)','(A−B)·C−D'],'€',()=>{const b=R(2,6),c=R(2,4),d=R(5,15);return [b*c+d+R(1,30),b,c,d]}],
+ [p=>'In einem Lager stehen '+p[0]+' Flaschen. Immer '+p[1]+' Flaschen kommen in eine Kiste. Dann werden '+p[2]+' Kisten abgeholt. Wie viele Kisten bleiben im Lager?','A:B−C',['A:(B−C)','(A−C):B','A·B−C'],'Kisten',()=>{const b=PK([6,12,20,24]),k=R(10,40);return [b*k,b,R(2,k-1)]}],
+ [p=>'Eine Familie mit 2 Erwachsenen und '+p[0]+' Kindern geht ins Schwimmbad. Erwachsene zahlen '+p[1]+' €, Kinder '+p[2]+' €. Sie bezahlen mit einem '+p[3]+'-€-Schein. Wie viel Rückgeld gibt es?','D−(2·B+A·C)',['D−2·B+A·C','D−(2+A)·B','(D−2)·B−A·C'],'€',()=>{const a=R(1,4),b=R(6,12),c=R(3,6),s=2*b+a*c;return [a,b,c,s<=50?50:100]}]];
+const fillS=(t,p)=>t.replace(/[ABCDE]/g,c=>p['ABCDE'.indexOf(c)]);
+function bSA(p){const w=SA[p.k],t=parseTerm(fillS(w[1],p.p)),T=pt(t),opts=[...new Set([T,...w[2].map(x=>pt(parseTerm(fillS(x,p.p))))])];
+ return {q:esc(w[0](p.p))+' Wähle den passenden Term und berechne.'+chn('',['<span class="lbl">Term:</span>§',gp('Ergebnis:','§',un(w[3]))]),s:[P(opts,T),N(ev(t))],ex:'<p>Passender Term: <b class="hand">'+T+'</b></p>'+stepH(t)}}
+const gSA=()=>{const k=R(0,SA.length-1);return {k,p:SA[k][4]()}};
+
+const CH=[{id:'k1',t:'Kapitel 1: Natürliche Zahlen und Größen – Gewichte und Zeiten',s:'Gewichte und Zeiten'},{id:'k2a',t:'Kapitel 2: Rechnen mit natürlichen Zahlen – Addieren und Subtrahieren',s:'Addieren und Subtrahieren'},{id:'k2m',t:'Kapitel 2: Rechnen mit natürlichen Zahlen – Multiplizieren und Dividieren',s:'Multiplizieren und Dividieren'},{id:'k3',t:'Ergänzung: Terme – Rechengesetze (Buchseite und Aufgabenfuchs)',s:'Terme und Klammern'}];
 const CO=[
  {id:'g1',ch:'k1',n:'1',s:'Gewichtseinheiten zuordnen',t:'Ich kann für verschiedene Gewichtseinheiten typische Objekte angeben und für Objekte zweckmäßige Gewichtseinheiten auswählen.',p:'S. 38/39 Information · S. 39 Ü 1 bis 2',b:bAssign(OG,UG,'Ordne die passende Gewichtseinheit (mg, g, kg oder t) zu. In welcher Einheit misst man das Gewicht von …'),g:gAssign(OG),o:[{it:[0,1]}]},
  {id:'g2',ch:'k1',n:'2',s:'Gewichte umwandeln',t:'Ich kann Gewichtsangaben in verschiedenen Gewichtseinheiten ausdrücken.',p:'S. 38 Einführung · S. 38/39 Information · S. 40 Ü 3 bis 7',b:bG2,g:gG2,o:[{u:'kgg',a:21,b:500},{u:'gmg',a:12,b:400},{u:'tkg',a:1,b:430}]},
@@ -381,17 +478,29 @@ const CO=[
  {id:'m5',ch:'k2m',n:'5',s:'Rechnen mit der Null',t:'Ich kann Multiplikations- und Divisionsaufgaben mit der Null lösen.',p:'S. 79 Information · S. 80 Ü 8',b:bNull,g:gNull,o:[{k:'a0',a:5},{k:'0a',a:7},{k:'0d',a:8},{k:'d0',a:25}]},
  {id:'m6',ch:'k2m',n:'6',s:'Überschlag bei · und :',t:'Ich kann Überschlagsrechnungen durchführen.',p:'S. 81 Aufgabe 1 · S. 85 Aufgabe 2 · S. 81/82 Ü 2, 3 · S. 86 Ü 7, 8',b:bUM,g:gUM,o:[{op:'·',a:3536,b:597,pa:100,pb:100},{op:':',a:5985,b:19,pa:100,pb:10}]},
  {id:'m7',ch:'k2m',n:'7',s:'Schriftlich multiplizieren',t:'Ich kann zwei Zahlen schriftlich miteinander multiplizieren.',p:'S. 81 Aufgabe 1 · S. 81/82 Ü 2 bis 6',b:bMul,g:gMul,o:[{a:268,b:18},{a:3472,b:624}]},
- {id:'m8',ch:'k2m',n:'8',s:'Schriftlich dividieren',t:'Ich kann schriftlich durch ein- und zweistellige Zahlen dividieren.',p:'S. 84/85 Aufgabe 1 und 2 · S. 86 Ü 3, 5, 8',b:bDiv,g:gDiv,o:[{a:1524,b:6},{a:5964,b:28},{a:3487,b:36},{a:8112,b:39}]}];
+ {id:'m8',ch:'k2m',n:'8',s:'Schriftlich dividieren',t:'Ich kann schriftlich durch ein- und zweistellige Zahlen dividieren.',p:'S. 84/85 Aufgabe 1 und 2 · S. 86 Ü 3, 5, 8',b:bDiv,g:gDiv,o:[{a:1524,b:6},{a:5964,b:28},{a:3487,b:36},{a:8112,b:39}]},
+ {id:'t1',ch:'k3',n:'1',s:'Wortform von Termen',t:'Ich kann zu einer Wortform den passenden Term aufstellen und berechnen.',p:'Buch „Terme – Rechengesetze“, Aufgabe 2 und Kasten „Wortform“',b:bWF,g:gWF,o:[{k:0,p:[41,58,44]},{k:1,p:[97,28,17]}]},
+ {id:'t2',ch:'k3',n:'2',s:'Punkt vor Strich',t:'Ich kann Terme ohne Klammern berechnen und beachte dabei Punkt vor Strich.',p:'Buch „Terme – Rechengesetze“, Aufgabe 6 · Aufgabenfuchs „Terme berechnen“, Aufgabe 1 und 2',b:bCalcT,g:gPvS,o:['8+72:8','36+24:6','84:7−7','12+78:6','105−45:15','45:3+12:2','84:12+91:7','12·8+14:7','78:6−2·5','135:45−48:16','117−17·5+25','123+27·3−2','23+4·3','65−2·9+3·6','4·12+3·10','3·25−50','150:3+3·4','12+32:8','20·6−220:5','200:20+12·4','4·72:3+9','3·40−270:15−12','12+185−15·5','14·12−3+3·7','75:5·8−5+73','33:11−1+90','18−16:4+18·4','51−13+12·7'].map(t=>({t}))},
+ {id:'t3',ch:'k3',n:'3',s:'Klammer-Varianten',t:'Ich kann Terme mit denselben Zahlen, aber verschiedenen Klammern berechnen und vergleichen.',p:'Buch „Terme – Rechengesetze“, Aufgabe 5 · Aufgabenfuchs „Terme berechnen“, Aufgabe 3',b:bVar,g:gVar,o:[{terms:['712−(72−12)','712−(72+12)','712−72−12']},{terms:['293+(73−23)','293+73−23','293−(73−23)']},{terms:['844−(27−19)−(83−50)','844−27−19−83−50','844−(27+19)+(83−50)']},{terms:['(20−7)·3+7·3','(20−7)·(3+7)·3']},{terms:['14+6·8+4','(14+6)·8+4']},{terms:['125+125:5−32−12','(125+125):5−(32−12)']}]},
+ {id:'t4',ch:'k3',n:'4',s:'Geschachtelte Klammern',t:'Ich kann Terme mit ineinander geschachtelten Klammern berechnen: innere Klammer zuerst.',p:'Buch „Terme – Rechengesetze“, Aufgabe 3',b:bCalcT,g:gNest,o:[{t:'740−[120−(67−47)]'},{t:'482−[13·(6+4)]'},{t:'[400−(300−100)]:2'}]},
+ {id:'t5',ch:'k3',n:'5',s:'Klammern setzen',t:'Ich kann Klammern so setzen, dass ein vorgegebenes Ergebnis herauskommt.',p:'Aufgabenfuchs „Terme berechnen“, Aufgabe 3 (umgekehrt gedacht)',b:bSet,g:gSet,o:[]},
+ {id:'t6',ch:'k3',n:'6',s:'Terme gliedern',t:'Ich kann einen Term gliedern und angeben, ob er eine Summe, Differenz, ein Produkt oder ein Quotient ist.',p:'Buch „Terme – Rechengesetze“, Aufgabe 4',b:bGl,g:gGl,o:[{t:'7·(21−5)'},{t:'(81+16)−(37−13)'},{t:'81+16:2'},{t:'64:4·3'}]},
+ {id:'t7',ch:'k3',n:'7',s:'Gleichheitszeichen prüfen',t:'Ich kann überprüfen, ob das Gleichheitszeichen beim Berechnen richtig verwendet wird.',p:'Buch „Terme – Rechengesetze“, Aufgabe 7',b:bEq,g:gEq,o:[{t:'(43−17)+(88−12)',lines:['26+76','102']},{t:'78:6+5−2·3',lines:['13+5','18−2·3','18−6','12']},{t:'[33−(4+23)−5]+6',lines:['33−27','6−5','1+6','7']}]},
+ {id:'t8',ch:'k3',n:'8',s:'Sachaufgaben mit Termen',t:'Ich kann zu einer Sachaufgabe einen Term aufstellen und berechnen.',p:'Buch „Terme – Rechengesetze“, Aufgabe 8 und 9',b:bSA,g:gSA,o:[{k:0,p:[30,4,2,5,3]},{k:1,p:[320,78,37,31]}]}];
 const CM={};CO.forEach(c=>CM[c.id]=c);
 const SEEN=new Set();const mkU=id=>{let t,n=0;do{t=mk(id);n++}while(SEEN.has(t.q)&&n<30);SEEN.add(t.q);return t};
 const mk=(id,oi)=>{const c=CM[id],t=c.b(oi===undefined?c.g():c.o[oi]);t.c=id;t.orig=oi!==undefined;return t};
 const LB='Lösungsblatt',EB='eigene Rechnung (kein Lösungsblatt)';
 const TEST=[['g1',0,['t','mg'],EB],['g2',0,[21.5,21500],EB],['g2',1,[12.4,12400],EB],['g2',2,[1.43,1430],EB],['z1',0,['min','d'],EB],['z2',0,[1,30,90,5400],EB],['z2',1,[48],EB],['z2',2,[5,30,330],EB],
  ['a1a',0,['1. Summand','2. Summand','Summe','Wert der Summe'],LB],['a1b',0,['Minuend','Subtrahend','Differenz','Wert der Differenz'],LB],['a2',0,[35,35,79,79],EB],['a2',1,[36,36,19,19],EB],['a3',0,[365],LB],['a3',1,[2370],LB],['a4',0,[67],LB],['a4',1,[74],LB],['a5',0,[1500,900,2100,4500],LB],['a6',0,[3445],LB],['a6',1,[8822],LB],['a7',0,[1464],LB],['a7',1,[214],LB],
- ['m1a',0,['1. Faktor','2. Faktor','Produkt','Wert des Produkts'],LB],['m1b',0,['Dividend','Divisor','Quotient','Wert des Quotienten'],LB],['m2',0,[1250,'g'],LB],['m2',1,[15,'Tütchen'],LB],['m3',0,[552],LB],['m3',1,[40],LB],['m4',0,[16],LB],['m4',1,[91],LB],['m5',0,['0'],LB],['m5',1,['0'],LB],['m5',2,['0'],LB],['m5',3,['nicht lösbar'],LB],['m6',0,[3500,600,2100000],LB],['m6',1,[6000,20,300],LB],['m7',0,[4824],LB],['m7',1,[2166528],LB],['m8',0,[254,0],LB],['m8',1,[213,0],LB],['m8',2,[96,31],LB],['m8',3,[208,0],LB]];
-const runTests=()=>TEST.map(([id,oi,exp,src])=>{const t=mk(id,oi),got=t.s.map(s=>s.a);return {id,oi,exp,got,src,ok:exp.length==got.length&&exp.every((e,i)=>typeof e=='number'?Math.abs(e-got[i])<1e-9:e===got[i])}});
+ ['m1a',0,['1. Faktor','2. Faktor','Produkt','Wert des Produkts'],LB],['m1b',0,['Dividend','Divisor','Quotient','Wert des Quotienten'],LB],['m2',0,[1250,'g'],LB],['m2',1,[15,'Tütchen'],LB],['m3',0,[552],LB],['m3',1,[40],LB],['m4',0,[16],LB],['m4',1,[91],LB],['m5',0,['0'],LB],['m5',1,['0'],LB],['m5',2,['0'],LB],['m5',3,['nicht lösbar'],LB],['m6',0,[3500,600,2100000],LB],['m6',1,[6000,20,300],LB],['m7',0,[4824],LB],['m7',1,[2166528],LB],['m8',0,[254,0],LB],['m8',1,[213,0],LB],['m8',2,[96,31],LB],['m8',3,[208,0],LB],
+ ['t1',0,[null,55],EB],['t1',1,[null,52],EB],...[17,40,5,25,102,21,20,98,3,0,57,202,35,65,78,25,62,16,76,58,105,90,122,186,188,92,86,122].map((v,i)=>['t2',i,[v],EB]),
+ ['t3',0,[652,628,628],EB],['t3',1,[343,343,243],EB],['t3',2,[803,665,831],EB],['t3',3,[60,390],EB],['t3',4,[66,164],EB],['t3',5,[106,30],EB],
+ ['t4',0,[640],EB],['t4',1,[352],EB],['t4',2,[100],EB],['t6',0,['Produkt',112],EB],['t6',1,['Differenz',73],EB],['t6',2,['Summe',89],EB],['t6',3,['Produkt',48],EB],
+ ['t7',0,['Alles richtig'],EB],['t7',1,['Zeile 1'],EB],['t7',2,['Zeile 1'],EB],['t8',0,[null,7],EB],['t8',1,[null,174],EB]];
+const runTests=()=>TEST.map(([id,oi,exp,src])=>{const t=mk(id,oi),got=t.s.map(s=>s.a);return {id,oi,exp,got,src,ok:exp.length==got.length&&exp.every((e,i)=>e===null?true:typeof e=='number'?Math.abs(e-got[i])<1e-9:e===got[i])}});
 /* ===== ENGINE END ===== */
-if(typeof document=='undefined'){globalThis.E={CO,CM,mk,runTests,parse,dec,fmt,addEx,subEx,mulEx,divEx};}
+if(typeof document=='undefined'){globalThis.E={CO,CM,mk,runTests,parse,dec,fmt,addEx,subEx,mulEx,divEx,parseTerm,ev,chk,pt,steps};}
 else{
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 let S={rate:{},hist:{},err:[]};try{const x=JSON.parse(localStorage.getItem('mathe5')||'null');if(x)S=Object.assign(S,x)}catch(e){}
@@ -405,7 +514,7 @@ let cur='heute';
 function view(v){cur=v;$$('.view').forEach(e=>e.hidden=e.id!='v-'+v);$$('#tabs button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  ({heute:rHeute,ueben:rUeben,check:rCheck,fehler:rFehler,rechner:rRechner,spiele:rSpiele}[v]||(()=>{}))();scrollTo(0,0)}
 function rHeute(){$('#chaps').innerHTML=CH.map(ch=>{const cs=CO.filter(c=>c.ch==ch.id),y=cs.filter(c=>stat(c.id)=='y').length;
- return '<div class="card plain chap"><div><p class="k">'+esc(ch.t.split(':')[0])+'</p><h3>'+esc(ch.s)+'</h3><p class="muted">'+y+' von '+cs.length+' Kompetenzen sitzen</p></div><div class="row" style="margin:0"><button class="b" data-run="chap" data-a="'+ch.id+'">Üben</button><button class="b ghost" data-run="orig" data-a="'+ch.id+'">Aufgaben vom Bogen</button></div><div class="meter"><i style="width:'+(100*y/cs.length)+'%"></i></div></div>'}).join('')}
+ return '<div class="card plain chap"><div><p class="k">'+esc(ch.t.split(':')[0])+'</p><h3>'+esc(ch.s)+'</h3><p class="muted">'+y+' von '+cs.length+' Kompetenzen sitzen</p></div><div class="row" style="margin:0"><button class="b" data-run="chap" data-a="'+ch.id+'">Zufallsaufgaben üben</button><button class="b ghost" data-run="orig" data-a="'+ch.id+'">Original-Aufgaben</button></div><div class="meter"><i style="width:'+(100*y/cs.length)+'%"></i></div></div>'}).join('')}
 function rUeben(){$('#ul').innerHTML=CH.map(ch=>'<div class="card plain"><p class="k">'+esc(ch.t.split(':')[0])+'</p><h2>'+esc(ch.s)+'</h2><ul class="cl">'+CO.filter(c=>c.ch==ch.id).map(c=>'<li><button data-run="comp" data-a="'+c.id+'"><span class="nr">'+c.n+'</span><span>'+esc(c.s)+'</span>'+stH(c.id)+'</button></li>').join('')+'</ul></div>').join('')}
 function rCheck(){$('#cl').innerHTML='<p class="muted">Wie auf dem Bogen: Schätze dich zuerst selbst ein. Das Ergebnis rechts kommt aus deinen letzten fünf Aufgaben: ✓ ab 4 von 5 beim ersten Versuch richtig.</p>'+CH.map(ch=>'<div class="card paper"><h2>'+esc(ch.t)+'</h2><div class="ct">'+CO.filter(c=>c.ch==ch.id).map(c=>'<div class="ci"><span class="nr">'+c.n+'</span><p>'+esc(c.t)+'</p><div class="fx">'+[0,1,2].map(k=>'<button class="face" data-rate="'+c.id+'" data-k="'+k+'" aria-label="'+FL[k]+'" aria-pressed="'+(S.rate[c.id]===k)+'">'+face(k)+'</button>').join('')+'<span class="res">Ergebnis '+stH(c.id)+'</span><button class="lnk" data-run="comp" data-a="'+c.id+'">üben</button></div><span class="nl2">Dort kann ich nachlesen/üben: '+esc(c.p)+'</span></div>').join('')+'</div><div class="row"><button class="b ghost" data-run="orig" data-a="'+ch.id+'">Original-Aufgaben vom Bogen rechnen</button></div></div>').join('')}
 
@@ -416,7 +525,7 @@ function weightPick(ids,n){const w=id=>{const r=S.rate[id],h=(S.hist[id]||[]).sl
 function start(kind,a){let list,title;SEEN.clear();
  if(kind=='comp'){list=Array.from({length:6},()=>mkU(a));title=CM[a].s}
  else if(kind=='chap'){const ch=CH.find(c=>c.id==a);list=weightPick(CO.filter(c=>c.ch==a).map(c=>c.id),8).map(id=>mkU(id));title=ch.s}
- else if(kind=='orig'){const ch=CH.find(c=>c.id==a);list=[];CO.filter(c=>c.ch==a).forEach(c=>c.o.forEach((_,i)=>list.push(mk(c.id,i))));title='Aufgaben vom Bogen: '+ch.s}
+ else if(kind=='orig'){const ch=CH.find(c=>c.id==a);list=[];CO.filter(c=>c.ch==a).forEach(c=>c.o.forEach((_,i)=>list.push(mk(c.id,i))));list=SH(list);title='Aufgaben vom Bogen: '+ch.s}
  else{list=weightPick(CO.map(c=>c.id),10).map(id=>mkU(id));title='Tagesrunde'}
  RUN={kind,a,list,i:0,title};view('run');show()}
 const wcls=s=>{const l=disp(s).length;return l>7?' w10':l>4?' w7':l<=2?' w2':''};
@@ -432,7 +541,7 @@ const rawv=(t,k)=>{const s=t.s[k];if(s.t=='n'){const v=$('#run .sl[data-i="'+k+'
 const plain=t=>{const d=document.createElement('div');d.innerHTML=t.q.replace(/§/g,'__').replace('¶',' ').replace(/<div/g,' <div');return d.textContent.replace(/\s+/g,' ').trim()};
 function go(){const t=RUN.list[RUN.i];
  if(t.st=='done'||t.st=='fixed'){next();return}
- if(t.st=='fix')return;
+ if(t.st=='fix'){next();return}
  const v=vals(t);if(v.some(x=>x===null)){$('#fb').innerHTML='<p class="msg hint">Bitte fülle alle Lücken aus.</p>';return}
  if(v.some((x,k)=>t.s[k].t=='n'&&isNaN(x))){$('#fb').innerHTML='<p class="msg hint">Bitte nur Zahlen eintragen, Kommazahlen mit Komma (z. B. 21,5).</p>';return}
  const okA=t.s.map((s,k)=>okv(s,v[k]));t.res=okA.every(Boolean)?1:0;t.given=t.s.map((s,k)=>rawv(t,k)).join(' | ');
@@ -441,16 +550,16 @@ function go(){const t=RUN.list[RUN.i];
  t.st='fix';
  t.s.forEach((s,k)=>{if(okA[k])return;if(s.t=='n'){const e=$('#run .sl[data-i="'+k+'"]');e.classList.add('bad');e.insertAdjacentHTML('beforebegin','<span class="cor">'+esc(disp(s))+'</span>')}else{const g=$('#run .pk[data-i="'+k+'"]');g.querySelectorAll('button').forEach(b=>{if(b.getAttribute('aria-pressed')=='true')b.classList.add('x');if(s.o[+b.dataset.j]===s.a)b.classList.add('sol')})}});
  S.err.push({c:t.c,q:plain(t),g:t.given,a:t.s.map(disp).join(' | '),d:new Date().toLocaleDateString('de-DE')});if(S.err.length>300)S.err=S.err.slice(-300);save();
- $('#fb').innerHTML='<p class="msg no">Noch nicht ganz. Die richtige Lösung steht rot über dem Feld. Schreib sie einmal richtig hinein.</p>'+exH;
- $('#go').textContent='Weiter';$('#go').disabled=true}
+ $('#fb').innerHTML='<p class="msg no">Noch nicht ganz. Die richtige Lösung steht rot über dem Feld. Du kannst sie zum Merken hineinschreiben oder gleich weitermachen.</p>'+exH;
+ $('#go').textContent=RUN.i+1<RUN.list.length?'Weiter':'Fertig'}
 function refix(){const t=RUN.list[RUN.i];if(!t||t.st!='fix')return;const v=vals(t);
  t.s.forEach((s,k)=>{if(s.t=='n'){const e=$('#run .sl[data-i="'+k+'"]');if(e.classList.contains('bad')||e.classList.contains('good'))e.classList.toggle('good',okv(s,v[k]))}});
- if(t.s.every((s,k)=>okv(s,v[k]))){t.st='fixed';$('#go').disabled=false;$('#fb').insertAdjacentHTML('afterbegin','<p class="msg ok">Jetzt stimmt’s.</p>');$('#go').focus()}}
+ if(t.s.every((s,k)=>okv(s,v[k]))){t.st='fixed';$('#fb').insertAdjacentHTML('afterbegin','<p class="msg ok">Jetzt stimmt’s.</p>');$('#go').focus()}}
 function next(){const t=RUN.list[RUN.i];(S.hist[t.c]=S.hist[t.c]||[]).push(t.res);S.hist[t.c]=S.hist[t.c].slice(-10);save();
  RUN.i++;if(RUN.i<RUN.list.length)show();else end()}
 function end(){const done=RUN.list.filter(t=>'res' in t),r=done.filter(t=>t.res).length;view('end');
  const rows=done.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(CM[t.c].n+' '+CM[t.c].s)+'</td><td>'+esc(plain(t))+'</td><td>'+(t.res?'<b style="color:var(--gn)">✓</b>':'<b style="color:var(--rd)">✗</b> '+esc(t.given)+' → richtig: '+esc(t.s.map(disp).join(' | ')))+'</td></tr>').join('');
- $('#end').innerHTML='<div class="card paper"><p class="k">'+esc(RUN.title)+'</p><h2>'+(done.length?r+' von '+done.length+' Aufgaben beim ersten Versuch richtig':'Runde beendet')+'</h2><p class="muted">Jede falsche Aufgabe hast du danach richtig abgeschrieben. Sie steht auch unter „Fehler“.</p><div class="row"><button class="b" id="again">Nochmal</button><button class="b ghost" id="cp">Liste kopieren</button><button class="b ghost" data-v2="heute">Zur Startseite</button></div></div>'+(done.length?'<div class="card plain"><table class="stack"><thead><tr><th>Nr.</th><th>Kompetenz</th><th>Aufgabe</th><th>Ergebnis</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'');
+ $('#end').innerHTML='<div class="card paper"><p class="k">'+esc(RUN.title)+'</p><h2>'+(done.length?r+' von '+done.length+' Aufgaben beim ersten Versuch richtig':'Runde beendet')+'</h2><p class="muted">Falsche Aufgaben stehen mit der richtigen Lösung unter „Fehler“. „Nochmal“ erzeugt neue Aufgaben.</p><div class="row"><button class="b" id="again">Nochmal</button><button class="b ghost" id="cp">Liste kopieren</button><button class="b ghost" data-v2="heute">Zur Startseite</button></div></div>'+(done.length?'<div class="card plain"><table class="stack"><thead><tr><th>Nr.</th><th>Kompetenz</th><th>Aufgabe</th><th>Ergebnis</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'');
  RUN.txt=done.map((t,i)=>(i+1)+'. '+CM[t.c].n+' '+CM[t.c].s+': '+plain(t)+' — '+(t.res?'richtig':'falsch ('+t.given+'), richtig: '+t.s.map(disp).join(' | '))).join('\n')}
 
 /* --- Fehler --- */
@@ -461,7 +570,8 @@ function rFehler(){const cnt={};S.err.forEach(e=>cnt[e.c]=(cnt[e.c]||0)+1);const
 async function copy(txt,btn){try{await navigator.clipboard.writeText(txt);btn.textContent='Kopiert'}catch(e){btn.textContent='Kopieren nicht möglich'}}
 
 /* --- Rechner --- */
-function rRechner(){calcC();calcE();calcR();$('#tout').innerHTML=tests()}
+function calcT(){const o=$('#tout2');try{const t=parseTerm($('#tv').value),c=chk(t);if(c){o.innerHTML='<p class="msg hint">'+(c=='neg'?'Ein Zwischenergebnis wäre kleiner als 0. Mit natürlichen Zahlen geht das nicht.':'Eine Division geht nicht ohne Rest auf (oder es wird durch 0 geteilt).')+'</p>';return}o.innerHTML='<div class="out">= '+fmt(ev(t))+'</div>'+stepH(t)}catch(e){o.innerHTML='<p class="msg hint">'+esc(String(e))+'</p>'}}
+function rRechner(){calcC();calcE();calcR();calcT();$('#tout').innerHTML=tests()}
 const nat=s=>{const v=parse(s);return Number.isInteger(v)&&v>=0&&v<1e8?v:null};
 function calcC(){const a=nat($('#ca').value||$('#ca').placeholder),b=nat($('#cb').value||$('#cb').placeholder),op=$('#cop').value,cv=$('#cc').value.trim(),c=cv?nat(cv):null,o=$('#cout');$('#ccl').hidden=op=='·'||op==':';
  if(a===null||b===null||(cv&&c===null)){o.innerHTML='<p class="msg hint">Bitte natürliche Zahlen bis 99 999 999 eingeben.</p>';return}
@@ -481,7 +591,7 @@ function calcE(){const txt=$('#ev').value.trim(),o=$('#eout');let base=0,fam=nul
   o.innerHTML='<ul class="ul">'+[['s',1],['min',60],['h',3600],['d',86400]].map(([u,f])=>'<li>= '+z(base/f)+' '+u+'</li>').join('')+'</ul><p class="muted">Gemischt geschrieben: '+(comp||'0 s')+'</p>'}}
 function calcR(){const n=nat($('#rv').value),p=+$('#rs').value,o=$('#rout');if(n===null){o.innerHTML='<p class="msg hint">Bitte eine natürliche Zahl eingeben.</p>';return}
  const r=Math.round(n/p)*p,z=Math.floor(n/(p/10))%10;o.innerHTML='<div class="out">'+fmt(n)+' ≈ '+fmt(r)+'</div><p>Entscheidend ist die Ziffer rechts von der '+PN[p]+'stelle: die '+(ST[Math.log10(p)-1])+'ziffer '+z+'. '+(z>=5?'5 oder mehr: aufrunden.':'Kleiner als 5: abrunden.')+'</p>'}
-function tests(){const T=runTests(),ok=T.filter(t=>t.ok).length;return '<p><b>'+ok+' von '+T.length+'</b> Lösungen stimmen. Grundlage: die Lösungsblätter zu Kapitel 2; für Kapitel 1 und den Zahlenstrahl gibt es kein Lösungsblatt, dort zählt die eigene Rechnung.</p><table class="stack"><thead><tr><th>Nr.</th><th>Erwartet</th><th>Rechenmodul</th><th>Quelle</th></tr></thead><tbody>'+T.map(t=>'<tr><td>'+esc(CM[t.id].n+' '+CM[t.id].s)+'</td><td>'+esc(t.exp.join(' | '))+'</td><td>'+(t.ok?'✓ ':'✗ ')+esc(t.got.map(x=>typeof x=='number'?dnum(x):x).join(' | '))+'</td><td>'+esc(t.src)+'</td></tr>').join('')+'</tbody></table>'}
+function tests(){const T=runTests(),ok=T.filter(t=>t.ok).length;return '<p><b>'+ok+' von '+T.length+'</b> Lösungen stimmen. Grundlage: die Lösungsblätter zu Kapitel 2; für Kapitel 1 und den Zahlenstrahl gibt es kein Lösungsblatt, dort zählt die eigene Rechnung.</p><table class="stack"><thead><tr><th>Nr.</th><th>Erwartet</th><th>Rechenmodul</th><th>Quelle</th></tr></thead><tbody>'+T.map(t=>'<tr><td>'+esc(CM[t.id].n+' '+CM[t.id].s)+'</td><td>'+esc(t.exp.map(x=>x===null?'(Term)':x).join(' | '))+'</td><td>'+(t.ok?'✓ ':'✗ ')+esc(t.got.map((x,i)=>t.exp[i]===null?'(Term)':typeof x=='number'?dnum(x):x).join(' | '))+'</td><td>'+esc(t.src)+'</td></tr>').join('')+'</tbody></table>'}
 
 /* --- Ereignisse --- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -498,9 +608,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  const g=b.closest('.pk');if(g&&RUN&&g.closest('#run')){const t=RUN.list[RUN.i];if(t.st=='done'||t.st=='fixed')return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x==b)));if(t.st=='fix'){b.classList.remove('x');refix()}}});
 document.addEventListener('input',e=>{const el=e.target;
  if(el.classList.contains('sl')&&RUN&&el.closest('#run')){const t=RUN.list[RUN.i];if(t.live&&$('#pic'))$('#pic').innerHTML=t.live(t.s.map((s,k)=>{const x=$('#run .sl[data-i="'+k+'"]');return x?parse(x.value):NaN}));refix();return}
- if(['ca','cb','cc'].includes(el.id))calcC();if(el.id=='ev')calcE();if(el.id=='rv')calcR()});
+ if(['ca','cb','cc'].includes(el.id))calcC();if(el.id=='ev')calcE();if(el.id=='tv')calcT();if(el.id=='rv')calcR()});
 document.addEventListener('change',e=>{const id=e.target.id;if(id=='cop')calcC();if(id=='eu')calcE();if(id=='rs')calcR()});
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&RUN&&e.target.closest&&e.target.closest('#run')&&e.target.classList.contains('sl')){e.preventDefault();const t=RUN.list[RUN.i];if(t.st=='open'||t.st=='done'||t.st=='fixed')go()}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&RUN&&e.target.closest&&e.target.closest('#run')&&e.target.classList.contains('sl')){e.preventDefault();const t=RUN.list[RUN.i];go()}});
 /* ===== Spiele ===== */
 const SP=$('#sp');let G=null;
 const dg=(n,k)=>Math.floor(n/10**k)%10,ln=n=>String(n).length;
@@ -556,8 +666,7 @@ function frogCheck(){if(G.done){frogNew();return}const v=parse($('#f1').value),p
  if(isNaN(v)||(G.t=='weite'&&d===null)){$('#gfb').innerHTML='<p class="msg hint">Bitte alles ausfüllen.</p>';return}
  const D=G.dir>0?'+':MI,ok=G.t=='vor'?v==G.e:G.t=='rueck'?v==G.s:(v==G.j&&d==G.dir);
  const why={vor:G.s+' '+D+' '+G.j+' = '+G.e,rueck:'Umkehraufgabe: '+G.e+' '+(G.dir>0?MI:'+')+' '+G.j+' = '+G.s,weite:(G.dir>0?G.e+' '+MI+' '+G.s:G.s+' '+MI+' '+G.e)+' = '+G.j+', nach '+(G.dir>0?'rechts':'links')}[G.t];
- if(!ok){$('#gfb').innerHTML='<p class="msg no">Noch nicht. Richtig ist: '+esc(why)+'. Trag es ein und prüfe noch einmal.</p>';return}
- G.done=true;$('#gnext').textContent='Nächster Sprung';$('#gfb').innerHTML='<p class="msg ok">Richtig: '+esc(why)+'</p>';
+ G.done=true;$('#gnext').textContent='Nächster Sprung';$('#gfb').innerHTML=ok?'<p class="msg ok">Richtig: '+esc(why)+'</p>':'<p class="msg no">Noch nicht. Richtig ist: '+esc(why)+'</p>';
  fscroll((G.s+G.e)/2,true);if(G.t=='rueck'){$('#fpic').innerHTML=fsvg(true,frog(G.s,'gh','.35')+frog(G.e,'fr'))}else{$('#fpic').innerHTML=fsvg(true,frog(G.s,'fr'));requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$('#fr');if(f)f.style.transform='translateX('+(22+G.e*12)+'px)'}))}}
 
 /* 4 Route */
@@ -573,15 +682,15 @@ function routeCheck(){if(G.done){routeNew();return}const v=parse($('#r1').value)
  '<div class="cmp"><span>Deine Schätzung</span><i style="width:'+(100*v/mx)+'%;background:var(--bl)"></i><b>'+fmt(v)+'</b><span>Genaue Strecke</span><i style="width:'+(100*ex/mx)+'%;background:var(--gn)"></i><b>'+fmt(ex)+'</b></div><p>Abstand zur genauen Strecke: <b>'+fmt(Math.abs(v-ex))+' km</b>. Genau gerechnet: '+G.n.map(fmt).join(' + ')+' = '+fmt(ex)+' km.</p>'}
 
 /* 5 Escape */
-const ONE=['a3','a4','a6','a7','m3','m4','m7'];
+const ONE=['a3','a4','a6','a7','m3','m4','m7','t2','t4'];
 const lockI=o=>'<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="9" y="21" width="30" height="22" rx="4" fill="'+(o?'var(--gn)':'var(--rd)')+'"/><path d="'+(o?'M15 21v-8a9 9 0 0 1 17-4':'M15 21v-6a9 9 0 0 1 18 0v6')+'" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
 function escNew(){G={g:'escape',L:SH(ONE).slice(0,4).map(id=>({t:mkU(id),open:false,tries:0}))};
  SP.innerHTML=gh('Escape-Room')+'<p>Ihr seid im Mathe-Raum eingeschlossen. Jedes Schloss öffnet sich mit dem richtigen Ergebnis. Die <b>letzte Ziffer</b> jedes Ergebnisses ist eine Ziffer des Türcodes.</p><div class="locks">'+G.L.map((l,i)=>'<div class="card paper lock" id="lk'+i+'"><div class="lh">'+lockI(false)+'<b>Schloss '+(i+1)+'</b></div><div class="q">'+l.t.q.replace('§','<input class="sl'+wcls(l.t.s[0])+'" data-l="'+i+'" inputmode="decimal" aria-label="Lösung Schloss '+(i+1)+'">')+'</div><div class="lf" aria-live="polite"></div><button class="b" data-g="lock" data-l="'+i+'">Öffnen</button></div>').join('')+'</div><div class="card paper" id="door" hidden></div>'}
 function escLock(i){const l=G.L[i],c=$('#lk'+i),v=parse(c.querySelector('.sl').value),f=c.querySelector('.lf');if(l.open)return;
  if(isNaN(v)){f.innerHTML='<p class="msg hint">Bitte eine Zahl eintragen.</p>';return}
- if(Math.abs(v-l.t.s[0].a)<1e-9){l.open=true;c.querySelector('.lh').innerHTML=lockI(true)+'<b>Schloss '+(i+1)+' ist offen</b>';c.querySelector('button').remove();c.querySelector('.sl').readOnly=true;f.innerHTML='<p class="msg ok">Code-Ziffer: <span class="hand big">'+(Math.round(l.t.s[0].a)%10)+'</span></p>';
+ if(Math.abs(v-l.t.s[0].a)<1e-9||l.help){l.open=true;c.querySelector('.lh').innerHTML=lockI(true)+'<b>Schloss '+(i+1)+' ist offen</b>';c.querySelector('button').remove();c.querySelector('.sl').readOnly=true;f.innerHTML='<p class="msg ok">Code-Ziffer: <span class="hand big">'+(Math.round(l.t.s[0].a)%10)+'</span></p>';
   if(G.L.every(x=>x.open)){const d=$('#door');d.hidden=false;d.innerHTML='<h2>Alle Schlösser sind offen.</h2><p>Tippe den Code ein: die Ziffern von Schloss 1 bis 4.</p><div class="eq"><input class="sl w7" id="code" inputmode="numeric" maxlength="4" aria-label="Türcode"><button class="b" data-g="door">Tür öffnen</button></div><div id="dfb" aria-live="polite"></div>';d.scrollIntoView({behavior:'smooth'})}return}
- l.tries++;c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');f.innerHTML='<p class="msg no">Diese Zahl öffnet das Schloss nicht.</p>'+(l.tries>=2?ex(l.t.ex):'')}
+ l.tries++;c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');if(l.tries>=2){l.help=true;c.querySelector('.sl').value=disp(l.t.s[0]);c.querySelector('button').textContent='Mit Lösung öffnen'}f.innerHTML='<p class="msg no">Diese Zahl öffnet das Schloss nicht.'+(l.tries>=2?' Die richtige Lösung steht jetzt im Feld.':'')+'</p>'+(l.tries>=2?ex(l.t.ex):'')}
 function escDoor(){const v=($('#code').value||'').replace(/\D/g,''),code=G.L.map(l=>Math.round(l.t.s[0].a)%10).join('');
  if(v==code){$('#dfb').innerHTML='<p class="msg ok">Die Tür ist offen. Raus seid ihr!</p><button class="b" data-g="escape">Neuer Raum</button>';return}
  const w=[0,1,2,3].filter(i=>v[i]!==code[i]).map(i=>i+1);$('#dfb').innerHTML='<p class="msg no">'+(v.length<4?'Der Code hat vier Ziffern.':'Ziffer '+w.join(' und ')+' stimmt nicht. Schau bei Schloss '+w.join(' und ')+' nach.')+'</p>'}
